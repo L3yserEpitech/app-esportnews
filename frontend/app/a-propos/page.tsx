@@ -57,6 +57,10 @@ export default function AProposPage() {
               d'Orves, 94220 Charenton-le-Pont. Les informations complètes figurent dans les{' '}
               <Link href="/legal/mentions-legales" className="text-[#F22E62] hover:underline">mentions légales</Link>.
             </p>
+            <p className="mt-4">
+              Le magazine Esport News est édité par{' '}
+              <a href="https://parnasse-edition.com/" target="_blank" rel="noopener noreferrer" className="text-[#F22E62] hover:underline">Parnasse Édition</a>.
+            </p>
           </section>
 
           <section>
