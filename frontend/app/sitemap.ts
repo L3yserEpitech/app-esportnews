@@ -15,6 +15,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${BASE_URL}/news`, changeFrequency: 'daily', priority: 0.8 },
     { url: `${BASE_URL}/tournois`, changeFrequency: 'daily', priority: 0.8 },
     { url: `${BASE_URL}/auteurs`, changeFrequency: 'weekly', priority: 0.4 },
+    { url: `${BASE_URL}/a-propos`, changeFrequency: 'yearly', priority: 0.4 },
+    { url: `${BASE_URL}/contact`, changeFrequency: 'yearly', priority: 0.4 },
     ...AUTHORS.map((author) => ({
       url: `${BASE_URL}${authorHref(author)}`,
      

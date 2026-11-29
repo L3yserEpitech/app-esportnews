@@ -151,6 +151,16 @@ export default function Footer() {
               <h4 style={{ color: 'var(--color-text-primary)' }} className="font-semibold mb-4 text-base">{t('layout.footer.informations_legales')}</h4>
               <ul className="space-y-3 text-sm">
                 <li>
+                  <Link href="/a-propos" style={{ color: 'var(--color-text-secondary)' }} className="hover:text-[#F22E62] transition-colors duration-200">
+                    {t('layout.footer.a_propos')}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/contact" style={{ color: 'var(--color-text-secondary)' }} className="hover:text-[#F22E62] transition-colors duration-200">
+                    {t('layout.footer.contact')}
+                  </Link>
+                </li>
+                <li>
                   <Link href="/legal/mentions-legales" style={{ color: 'var(--color-text-secondary)' }} className="hover:text-[#F22E62] transition-colors duration-200">
                     {t('layout.footer.mentions_legales')}
                   </Link>
