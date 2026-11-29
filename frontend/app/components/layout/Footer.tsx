@@ -13,7 +13,7 @@ export default function Footer() {
   return (
     <footer style={{ backgroundColor: 'var(--color-bg-primary)', borderColor: 'var(--color-border-primary)' }} className="border-t">
       <div className="container mx-auto px-6 py-12">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-12">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-10 lg:gap-8">
           {/* Logo et description */}
           <div className="space-y-4">
             <Link href="/" className="inline-block">
@@ -145,21 +145,51 @@ export default function Footer() {
             </ul>
           </div>
 
+          {/* Esport News */}
+          <div>
+            <h4 style={{ color: 'var(--color-text-primary)' }} className="font-semibold mb-4 text-base">Esport News</h4>
+            <ul className="space-y-3 text-sm">
+              <li>
+                <Link href="/a-propos" style={{ color: 'var(--color-text-secondary)' }} className="hover:text-[#F22E62] transition-colors duration-200">
+                  {t('layout.footer.a_propos')}
+                </Link>
+              </li>
+              <li>
+                <Link href="/contact" style={{ color: 'var(--color-text-secondary)' }} className="hover:text-[#F22E62] transition-colors duration-200">
+                  {t('layout.footer.contact')}
+                </Link>
+              </li>
+            </ul>
+            <div className="mt-6">
+              <h4 style={{ color: 'var(--color-text-primary)' }} className="font-semibold mb-4 text-base">{t('layout.footer.kit_media')}</h4>
+              <a
+                href="/kit-media.pdf"
+                download="Kit_Media_ESPORT_NEWS.pdf"
+                className="inline-flex items-center gap-2 px-4 py-2 bg-[#F22E62] hover:bg-[#d92556] text-white text-sm font-medium rounded-lg transition-colors duration-200"
+              >
+                <svg
+                  className="w-4 h-4"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+                  />
+                </svg>
+                {t('layout.footer.telecharger_kit_media')}
+              </a>
+            </div>
+          </div>
+
           {/* Informations légales */}
-          <div className="flex flex-col justify-between">
+          <div>
             <div>
               <h4 style={{ color: 'var(--color-text-primary)' }} className="font-semibold mb-4 text-base">{t('layout.footer.informations_legales')}</h4>
               <ul className="space-y-3 text-sm">
-                <li>
-                  <Link href="/a-propos" style={{ color: 'var(--color-text-secondary)' }} className="hover:text-[#F22E62] transition-colors duration-200">
-                    {t('layout.footer.a_propos')}
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/contact" style={{ color: 'var(--color-text-secondary)' }} className="hover:text-[#F22E62] transition-colors duration-200">
-                    {t('layout.footer.contact')}
-                  </Link>
-                </li>
                 <li>
                   <Link href="/legal/mentions-legales" style={{ color: 'var(--color-text-secondary)' }} className="hover:text-[#F22E62] transition-colors duration-200">
                     {t('layout.footer.mentions_legales')}
@@ -191,31 +221,6 @@ export default function Footer() {
                   </ConsentSettingsLink>
                 </li>
               </ul>
-            </div>
-
-            {/* Kit média */}
-            <div className="mt-6">
-              <h4 style={{ color: 'var(--color-text-primary)' }} className="font-semibold mb-4 text-base">{t('layout.footer.kit_media')}</h4>
-              <a
-                href="/kit-media.pdf"
-                download="Kit_Media_ESPORT_NEWS.pdf"
-                className="inline-flex items-center gap-2 px-4 py-2 bg-[#F22E62] hover:bg-[#d92556] text-white text-sm font-medium rounded-lg transition-colors duration-200"
-              >
-                <svg
-                  className="w-4 h-4"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
-                  />
-                </svg>
-                {t('layout.footer.telecharger_kit_media')}
-              </a>
             </div>
           </div>
         </div>
