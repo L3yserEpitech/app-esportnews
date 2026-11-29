@@ -541,10 +541,7 @@ export default function CookiesContent() {
               </p>
               <div className="space-y-2 text-sm">
                 <p>
-                  <strong className="text-white">Email :</strong> <a href="mailto:dpo@esportnews.com" className="text-[#F22E62] hover:underline">dpo@esportnews.com</a>
-                </p>
-                <p>
-                  <strong className="text-white">Délégué à la Protection des Données (DPO) :</strong> [Nom à compléter]
+                  <strong className="text-white">Email :</strong> <a href="mailto:contact@esportnews.fr" className="text-[#F22E62] hover:underline">contact@esportnews.fr</a>
                 </p>
                 <p className="text-gray-400 mt-4">
                   Vous pouvez également introduire une réclamation auprès de la CNIL (Commission Nationale de l'Informatique et des Libertés) si vous estimez que vos droits ne sont pas respectés.
