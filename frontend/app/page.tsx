@@ -26,13 +26,16 @@ export const metadata = {
 };
 
 export default async function HomePage() {
-  // 7 derniers articles : 1 à la une + 6 dans la grille (comme côté navigateur).
-  const latest = await fetchArticlesServer({ limit: 7 });
+  // 10 derniers articles (1 à la une, 2 moyens, 7 en liste) et 4 articles de fond (hors actus).
+  const [latest, editorial] = await Promise.all([
+    fetchArticlesServer({ limit: 10 }),
+    fetchArticlesServer({ limit: 4, excludeNews: true }),
+  ]);
   return (
     <>
       <WebSiteSchema url={SITE_URL} />
       <OrganizationSchema />
-      <HomePageClient initialArticles={latest?.articles} />
+      <HomePageClient initialArticles={latest?.articles} initialEditorial={editorial?.articles} />
     </>
   );
 }

@@ -51,15 +51,17 @@ function pickBestMatchesOfDay(matches: LiveMatch[]): LiveMatch[] {
 interface HomePageClientProps {
   // Articles lus côté serveur (sans filtre de jeu) : présents dans le HTML initial.
   initialArticles?: NewsItem[];
+  initialEditorial?: NewsItem[];
 }
 
-export default function HomePageClient({ initialArticles }: HomePageClientProps) {
+export default function HomePageClient({ initialArticles, initialEditorial }: HomePageClientProps) {
   const t = useTranslations();
   const { games, selectedGame, setSelectedGame, isLoadingGames, isSelectionRestored, getSelectedGameData } = useGame();
   const [isSubscribed, setIsSubscribed] = useState(false);
   const [bestMatches, setBestMatches] = useState<LiveMatch[]>([]);
   const [featuredNews, setFeaturedNews] = useState<NewsItem | null>(initialArticles?.[0] ?? null);
-  const [newsList, setNewsList] = useState<NewsItem[]>(initialArticles?.slice(1, 7) ?? []);
+  const [newsList, setNewsList] = useState<NewsItem[]>(initialArticles?.slice(1, 10) ?? []);
+  const [editorialList, setEditorialList] = useState<NewsItem[]>(initialEditorial ?? []);
   const [ads, setAds] = useState<Advertisement[]>([]);
   const [isLoadingMatches, setIsLoadingMatches] = useState(true);
   const [isLoadingAds, setIsLoadingAds] = useState(true);
@@ -132,7 +134,7 @@ export default function HomePageClient({ initialArticles }: HomePageClientProps)
   const activeGameId = activeGameData ? String(activeGameData.id) : undefined;
   const isWaitingForSelection = !isSelectionRestored || (selectedGame !== null && isLoadingGames);
 
-  // 7 most recent articles of the selection: 1 featured + 6 in the grid.
+  // 10 most recent articles of the selection (1 featured, 2 medium, 7 in a list) and 4 in-depth ones.
   useEffect(() => {
     if (isWaitingForSelection) return;
     if (!activeGameId && initialArticles?.length && !leftInitialRef.current) return;
@@ -141,11 +143,16 @@ export default function HomePageClient({ initialArticles }: HomePageClientProps)
     let stale = false;
     setIsLoadingNews(true);
     articleService
-      .getAllArticles({ limit: 7, gameId: activeGameId })
+      .getAllArticles({ limit: 4, excludeNews: true, gameId: activeGameId })
+      .then((articles) => {
+        if (!stale) setEditorialList(articles);
+      });
+    articleService
+      .getAllArticles({ limit: 10, gameId: activeGameId })
       .then((articles) => {
         if (stale) return;
         setFeaturedNews(articles[0] ?? null);
-        setNewsList(articles.slice(1, 7));
+        setNewsList(articles.slice(1, 10));
       })
       .finally(() => {
         if (!stale) setIsLoadingNews(false);
@@ -229,6 +236,7 @@ export default function HomePageClient({ initialArticles }: HomePageClientProps)
             <NewsSection
               featuredNews={memoizedFeaturedNews}
               newsList={memoizedNewsList}
+              editorialList={editorialList}
               isLoading={isLoadingNews}
               gameName={activeGameData?.full_name}
               onShowAllGames={() => setSelectedGame(null)}

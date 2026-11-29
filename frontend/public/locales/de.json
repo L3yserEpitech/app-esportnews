@@ -95,6 +95,8 @@
       "news": {
         "title": "Nachrichten",
         "view_all_button": "Alle anzeigen →",
+        "latest": "Neueste Meldungen",
+        "editorial": "Porträts, Analysen und Recherchen",
         "no_news": "📰 Keine Nachrichten verfügbar",
         "no_news_subtitle": "Kommen Sie bald wieder, um die neuesten Esports-Nachrichten zu entdecken!",
         "video_load_error": "Fehler beim Laden des Videos:",

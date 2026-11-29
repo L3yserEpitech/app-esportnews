@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { NewsItem } from '../../types';
 import ArticleCard from '../article/ArticleCard';
 import FeaturedArticleCard from '../article/FeaturedArticleCard';
+import CompactArticleCard from '../article/CompactArticleCard';
 import Button from '../ui/Button';
 import ContentLoader from '../ui/ContentLoader';
 import { Newspaper } from 'lucide-react';
@@ -13,6 +14,7 @@ import { Newspaper } from 'lucide-react';
 interface NewsSectionProps {
   featuredNews?: NewsItem | null;
   newsList: NewsItem[];
+  editorialList?: NewsItem[];
   isLoading?: boolean;
   className?: string;
   // Set when the list is filtered on a game: the empty state names it and offers to lift the filter.
@@ -23,6 +25,7 @@ interface NewsSectionProps {
 const NewsSection: React.FC<NewsSectionProps> = ({
   featuredNews,
   newsList,
+  editorialList = [],
   isLoading = false,
   className = '',
   gameName,
@@ -81,12 +84,51 @@ const NewsSection: React.FC<NewsSectionProps> = ({
             />
           )}
 
-          {/* Liste des actualités */}
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-            {memoizedNewsList.map((news) => (
-              <ArticleCard key={news.id} article={news} />
-            ))}
-          </div>
+          {/* Deux articles moyens */}
+          {memoizedNewsList.length > 0 && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {memoizedNewsList.slice(0, 2).map((news) => (
+                <ArticleCard key={news.id} article={news} />
+              ))}
+            </div>
+          )}
+
+          {/* Liste compacte des dernières actualités */}
+          {memoizedNewsList.length > 2 && (
+            <div className="pt-4">
+              <h3 className="text-lg font-bold text-text-primary mb-1">{t('pages.home.news.latest')}</h3>
+              <div className="grid grid-cols-1 xl:grid-cols-2 xl:gap-x-10">
+                {memoizedNewsList.slice(2).map((news) => (
+                  <CompactArticleCard key={news.id} article={news} />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Articles de fond : portraits, analyses, enquêtes, tests */}
+          {editorialList.length > 0 && (
+            <div className="pt-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-2xl font-bold text-text-primary">{t('pages.home.news.editorial')}</h2>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => router.push('/articles')}
+                  className="text-accent hover:text-accent-hover"
+                >
+                  {t('pages.home.news.view_all_button')}
+                </Button>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <ArticleCard article={editorialList[0]} />
+                <div>
+                  {editorialList.slice(1).map((article) => (
+                    <CompactArticleCard key={article.id} article={article} />
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
         </>
       )}
 
