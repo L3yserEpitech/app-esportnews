@@ -219,89 +219,94 @@ export default function NewsScreen() {
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [offset, setOffset] = useState(0);
   const [hasMore, setHasMore] = useState(true);
   const [isFilterModalVisible, setIsFilterModalVisible] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string>('');
 
+  // Refs, not state: onEndReached fires several times before a re-render, and
+  // a stale offset re-fetched page 1 and appended it again (duplicated news).
+  const nextOffsetRef = useRef(0);
+  const loadingMoreRef = useRef(false);
+  // A response for a previous tab, category or refresh must not land in the list.
+  const requestIdRef = useRef(0);
+
   const LIMIT = 15;
 
-  const fetchContent = async (isRefresh = false, loadMore = false) => {
+  const fetchContent = async (mode: 'initial' | 'refresh' | 'more' = 'initial') => {
+    if (mode === 'more' && loadingMoreRef.current) return;
+    const requestId = ++requestIdRef.current;
+    const currentOffset = mode === 'more' ? nextOffsetRef.current : 0;
+
+    if (mode === 'more') {
+      loadingMoreRef.current = true;
+    } else {
+      loadingMoreRef.current = false;
+      if (mode === 'refresh') setIsRefreshing(true);
+      else setIsLoading(true);
+    }
+
     try {
-      if (isRefresh) {
-        setIsRefreshing(true);
-        setOffset(0);
-      } else if (!loadMore) {
-        setIsLoading(true);
-      }
       setError(null);
 
-      const currentOffset = isRefresh ? 0 : (loadMore ? offset : 0);
+      const data = contentType === 'news'
+        ? await articleService.getArticlesByCategory('Actus', {
+            limit: LIMIT,
+            offset: currentOffset
+          })
+        : await articleService.getAllArticles({
+            limit: LIMIT,
+            offset: currentOffset,
+            excludeNews: true,
+            category: selectedCategory || undefined
+          });
 
-      if (contentType === 'news') {
-        const data = await articleService.getArticlesByCategory('Actus', {
-          limit: LIMIT,
-          offset: currentOffset
+      if (requestId !== requestIdRef.current) return;
+
+      // Strict frontend filtering to ensure only 'Actus' category is shown
+      const items = contentType === 'news'
+        ? data.filter(item => item.category === 'Actus')
+        : data;
+      const setItems = contentType === 'news' ? setNewsItems : setArticles;
+
+      // Offset counts what the server returned, before the client-side filter.
+      nextOffsetRef.current = currentOffset + data.length;
+      if (mode === 'more') {
+        // An article published while scrolling shifts every page by one.
+        setItems(prev => {
+          const seen = new Set(prev.map(item => item.id));
+          return [...prev, ...items.filter(item => !seen.has(item.id))];
         });
-
-        // Strict frontend filtering to ensure only 'Actus' category is shown
-        const filtered = data.filter(item => item.category === 'Actus');
-
-        if (isRefresh) {
-          setNewsItems(filtered);
-        } else if (loadMore) {
-          setNewsItems(prev => [...prev, ...filtered]);
-        } else {
-          setNewsItems(filtered);
-        }
-
-        setHasMore(data.length === LIMIT);
       } else {
-        const data = await articleService.getAllArticles({
-          limit: LIMIT,
-          offset: currentOffset,
-          excludeNews: true,
-          category: selectedCategory || undefined
-        });
-
-        if (isRefresh) {
-          setArticles(data);
-        } else if (loadMore) {
-          setArticles(prev => [...prev, ...data]);
-        } else {
-          setArticles(data);
-        }
-
-        setHasMore(data.length === LIMIT);
+        setItems(items);
       }
-
-      if (loadMore) {
-        setOffset(currentOffset + LIMIT);
-      }
+      setHasMore(data.length === LIMIT);
     } catch (err: any) {
+      if (requestId !== requestIdRef.current) return;
       console.error('Error fetching content:', err);
       setError(err?.message || 'Une erreur est survenue');
     } finally {
-      setIsLoading(false);
-      setIsRefreshing(false);
+      if (requestId === requestIdRef.current) {
+        loadingMoreRef.current = false;
+        setIsLoading(false);
+        setIsRefreshing(false);
+      }
     }
   };
 
   useEffect(() => {
-    setOffset(0);
     setHasMore(true);
-    fetchContent();
+    fetchContent('initial');
   }, [contentType, selectedCategory]);
 
   const handleRefresh = useCallback(() => {
-    fetchContent(true);
+    fetchContent('refresh');
   }, [contentType, selectedCategory]);
 
   const handleLoadMore = useCallback(() => {
-    if (!isLoading && hasMore) {
-      fetchContent(false, true);
+    if (!isLoading && !isRefreshing && hasMore) {
+      fetchContent('more');
     }
-  }, [isLoading, hasMore, contentType, offset, selectedCategory]);
+  }, [isLoading, isRefreshing, hasMore, contentType, selectedCategory]);
 
   const toggleSearch = useCallback(() => {
     setIsSearchVisible(prev => {
@@ -365,7 +370,7 @@ export default function NewsScreen() {
     <View style={styles.container}>
       <FlatList
         data={filteredData}
-        keyExtractor={(item, index) => `${contentType}-${item.id}-${item.slug}-${index}`}
+        keyExtractor={(item) => `${contentType}-${item.id}`}
         renderItem={({ item }) => (
           <View style={styles.cardWrapper}>
             <ArticleCard
