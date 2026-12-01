@@ -1153,11 +1153,17 @@ func (s *LiquipediaService) fetchSquadPlayers(ctx context.Context, wiki, teamPag
 	return models.NormalizeLiqSquadPlayers(squadPlayers), nil
 }
 
+// SquadTeamKey: Liquipedia écrit un pagename avec des tirets bas (optic_texas), le nom d'un
+// opposant avec des espaces (OpTic Texas) ; les deux doivent donner la même clé.
+func SquadTeamKey(name string) string {
+	return strings.ToLower(strings.ReplaceAll(strings.TrimSpace(name), "_", " "))
+}
+
 // FetchBatchSquadPlayers fetches squad players for multiple teams in a single API call.
 // Uses OR conditions on pagename ([[pagename::T1]] OR [[pagename::T2]] OR ...) since
 // Liquipedia's teamtemplate field includes date suffixes (e.g. "heroic sep 2024").
 // teamNames are the Liquipedia page names (opponent Name from match data).
-// Returns a map of lowercase team name → []NormalizedRosterPlayer (active players only).
+// Returns a map of SquadTeamKey(team name) → []NormalizedRosterPlayer (active players only).
 func (s *LiquipediaService) FetchBatchSquadPlayers(ctx context.Context, wiki string, teamNames []string, cacheKey string, ttl time.Duration) map[string][]models.NormalizedRosterPlayer {
 	if len(teamNames) == 0 {
 		return map[string][]models.NormalizedRosterPlayer{}
@@ -1167,7 +1173,7 @@ func (s *LiquipediaService) FetchBatchSquadPlayers(ctx context.Context, wiki str
 	// The || operator doesn't work with pagename, so we use the OR keyword.
 	parts := make([]string, len(teamNames))
 	for i, name := range teamNames {
-		parts[i] = fmt.Sprintf("[[pagename::%s]]", name)
+		parts[i] = fmt.Sprintf("[[pagename::%s]]", strings.ReplaceAll(strings.TrimSpace(name), " ", "_"))
 	}
 	condition := strings.Join(parts, " OR ")
 
@@ -1207,7 +1213,7 @@ func (s *LiquipediaService) FetchBatchSquadPlayers(ctx context.Context, wiki str
 		if sp.Type != "player" || sp.Status == "former" {
 			continue
 		}
-		key := strings.ToLower(sp.PageName)
+		key := SquadTeamKey(sp.PageName)
 		teamPlayers[key] = append(teamPlayers[key], sp)
 	}
 
