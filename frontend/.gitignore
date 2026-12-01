@@ -10,3 +10,6 @@ node_modules/
 .next/
 .vercel
 .pnpm-store/
+
+# lien node_modules (symlink), non couvert par "node_modules/"
+node_modules
