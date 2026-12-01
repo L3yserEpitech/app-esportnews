@@ -609,7 +609,7 @@ func (h *TournamentHandler) enrichTournamentWithMatches(ctx context.Context, tou
 			if roster.Team == nil {
 				continue
 			}
-			key := strings.ToLower(roster.Team.Name)
+			key := services.SquadTeamKey(roster.Team.Name)
 			if players, ok := playersByTeam[key]; ok && len(players) > 0 {
 				rosters[i].Players = players
 			}
