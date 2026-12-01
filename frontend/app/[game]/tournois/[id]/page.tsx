@@ -7,6 +7,7 @@ import { failForCrawlers } from '../../../lib/crawlerFailure';
 import { proxyImageUrl } from '../../../lib/imageProxy';
 import { DEFAULT_OG_IMAGE, unavailablePageMetadata } from '../../../lib/seoHelpers';
 import { brandTitle, tournamentDescription, tournamentTitle } from '../../../lib/seoTitles';
+import { isLowTierTournament } from '../../../lib/tournamentIndexing';
 import TournamentDetailPageClient from '../../../tournois/_components/TournamentDetailPageClient';
 import { TournamentJsonLd } from '../../../components/seo/entityJsonLd';
 
@@ -80,6 +81,7 @@ export async function generateMetadata({ params }: TournamentPageProps): Promise
         images: [image.url],
       },
       alternates: { canonical: url },
+      ...(isLowTierTournament(tournament.tier) && { robots: { index: false, follow: true } }),
     };
   } catch {
     return fallback;

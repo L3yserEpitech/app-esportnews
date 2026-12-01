@@ -1,5 +1,6 @@
 import { tournamentHref } from '../lib/gameLinks';
 import { pastLastmod, uniqueTournaments } from '../lib/sitemapEntries';
+import { isLowTierTournament } from '../lib/tournamentIndexing';
 
 export const revalidate = 3600;
 
@@ -28,6 +29,7 @@ export async function GET() {
   // Only the end of a tournament dates its last change: the page of a running or
   // upcoming one keeps moving, so it carries no lastmod.
   const urls = uniqueTournaments([...running, ...upcoming, ...finished])
+    .filter((t) => !isLowTierTournament(t.tier))
     .map((t) => {
       const lastmod = pastLastmod(t.end_at);
       return `
