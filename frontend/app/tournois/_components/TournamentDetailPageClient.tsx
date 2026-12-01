@@ -18,6 +18,7 @@ import { useDisplayTimeZone } from '@/app/hooks/useHydrated';
 import { resolveSections, type SectionId } from './tournamentSections';
 import { groupMatchesByDate, type TournamentSectionProps } from './sections/shared';
 import TournamentHeader from './sections/TournamentHeader';
+import TournamentSummary from './sections/TournamentSummary';
 import LiveMatches from './sections/LiveMatches';
 import BracketSection from './sections/BracketSection';
 import AllMatches from './sections/AllMatches';
@@ -34,6 +35,7 @@ interface TournamentDetailPageClientProps {
 
 const SECTION_COMPONENTS: Record<SectionId, React.ComponentType<TournamentSectionProps>> = {
   header: TournamentHeader,
+  summary: TournamentSummary,
   liveMatches: LiveMatches,
   bracket: BracketSection,
   allMatches: AllMatches,

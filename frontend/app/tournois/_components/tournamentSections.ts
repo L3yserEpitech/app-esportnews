@@ -3,14 +3,14 @@
 // TournamentSectionProps and return null when their data is absent.
 
 export const SECTION_IDS = [
-  'header', 'liveMatches', 'bracket', 'allMatches', 'rosters', 'relatedNews',
+  'header', 'summary', 'liveMatches', 'bracket', 'allMatches', 'rosters', 'relatedNews',
 ] as const;
 export type SectionId = (typeof SECTION_IDS)[number];
 
 const PRESETS: Record<'default' | 'solo', SectionId[]> = {
-  default: ['header', 'liveMatches', 'bracket', 'allMatches', 'rosters', 'relatedNews'],
+  default: ['header', 'summary', 'liveMatches', 'bracket', 'allMatches', 'rosters', 'relatedNews'],
   // Solo games (1v1): no team rosters — participants are individual players.
-  solo: ['header', 'liveMatches', 'bracket', 'allMatches', 'relatedNews'],
+  solo: ['header', 'summary', 'liveMatches', 'bracket', 'allMatches', 'relatedNews'],
 };
 
 const PRESET_BY_WIKI: Record<string, keyof typeof PRESETS> = {
