@@ -8,6 +8,8 @@ import { proxyImageUrl } from '../../../lib/imageProxy';
 import { DEFAULT_OG_IMAGE, unavailablePageMetadata } from '../../../lib/seoHelpers';
 import { brandTitle, tournamentDescription, tournamentTitle } from '../../../lib/seoTitles';
 import { isLowTierTournament } from '../../../lib/tournamentIndexing';
+import { fetchArticlesServer } from '../../../lib/serverArticles';
+import { relatedArticlesForTournament } from '../../../lib/tournamentArticles';
 import TournamentDetailPageClient from '../../../tournois/_components/TournamentDetailPageClient';
 import { TournamentJsonLd } from '../../../components/seo/entityJsonLd';
 
@@ -124,6 +126,11 @@ export default async function TournamentDetailPage({ params }: TournamentPagePro
     permanentRedirect(`/${game}/tournois/${canonicalSegment}`);
   }
 
+  const recentArticles = initialTournament ? await fetchArticlesServer({ limit: 100 }) : null;
+  const initialRelatedArticles = initialTournament && recentArticles
+    ? relatedArticlesForTournament(recentArticles.articles, initialTournament)
+    : undefined;
+
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.esportnews.fr';
 
   return (
@@ -135,7 +142,9 @@ export default async function TournamentDetailPage({ params }: TournamentPagePro
           image={proxyImageUrl(initialTournament.banner_url || initialTournament.banner_dark_url) || DEFAULT_OG_IMAGE.url}
         />
       )}
-      <TournamentDetailPageClient tournamentId={id} wiki={wiki} initialTournament={initialTournament} />
+      <TournamentDetailPageClient tournamentId={id} wiki={wiki} initialTournament={initialTournament}
+        initialRelatedArticles={initialRelatedArticles}
+      />
     </>
   );
 }

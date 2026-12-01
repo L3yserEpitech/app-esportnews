@@ -23,11 +23,13 @@ import BracketSection from './sections/BracketSection';
 import AllMatches from './sections/AllMatches';
 import RostersSection from './sections/RostersSection';
 import RelatedNews from './sections/RelatedNews';
+import { relatedArticlesForTournament } from '../../lib/tournamentArticles';
 
 interface TournamentDetailPageClientProps {
   tournamentId: string;
   wiki?: string | null;
   initialTournament?: PandaTournament | null;
+  initialRelatedArticles?: NewsItem[];
 }
 
 const SECTION_COMPONENTS: Record<SectionId, React.ComponentType<TournamentSectionProps>> = {
@@ -39,7 +41,7 @@ const SECTION_COMPONENTS: Record<SectionId, React.ComponentType<TournamentSectio
   relatedNews: RelatedNews,
 };
 
-export default function TournamentDetailPageClient({ tournamentId, wiki, initialTournament }: TournamentDetailPageClientProps) {
+export default function TournamentDetailPageClient({ tournamentId, wiki, initialTournament, initialRelatedArticles }: TournamentDetailPageClientProps) {
   const t = useTranslations('pages_detail.tournament_detail');
   const tToast = useTranslations('toast');
   const router = useRouter();
@@ -55,7 +57,7 @@ export default function TournamentDetailPageClient({ tournamentId, wiki, initial
   const [ads, setAds] = useState<Advertisement[]>([]);
   const [isLoadingAds, setIsLoadingAds] = useState(true);
   const [isSubscribed] = useState(false);
-  const [relatedArticles, setRelatedArticles] = useState<NewsItem[]>([]);
+  const [relatedArticles, setRelatedArticles] = useState<NewsItem[]>(initialRelatedArticles ?? []);
 
   useEffect(() => {
     const loadAds = async () => {
@@ -89,16 +91,10 @@ export default function TournamentDetailPageClient({ tournamentId, wiki, initial
       }
 
       try {
-        const tournamentTags = [data.name, data.league?.name].filter(Boolean);
-        const articles = await articleService.getAllArticles();
-        const related = articles
-          .filter(a => {
-            const articleTags = a.tags || [];
-            return tournamentTags.some(tag =>
-              articleTags.some(aTag => aTag?.toLowerCase().includes(tag?.toLowerCase() || ''))
-            );
-          })
-          .slice(0, 3);
+        const articles = await articleService.getAllArticles({ limit: 100 });
+        const related = relatedArticlesForTournament(articles, data);
+        // Un échec de chargement ne doit pas effacer les articles déjà rendus par le serveur.
+        if (related.length === 0 && initialRelatedArticles?.length) return;
         setRelatedArticles(related);
       } catch (articleError) {
         console.error('[Tournament Detail] Error loading related articles:', articleError);
