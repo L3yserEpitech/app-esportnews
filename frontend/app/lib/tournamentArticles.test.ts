@@ -28,6 +28,15 @@ describe('relatedArticlesForTournament', () => {
     expect(relatedArticlesForTournament(articles, { name: '' })).toEqual([]);
   });
 
+  it('retrouve « Worlds 2026 » pour « 2026 World Championship », mais pas une autre année', () => {
+    const list = [
+      art(10, 'Worlds 2026 : BLG en finale', ['Worlds 2026']),
+      art(11, 'Retour sur Worlds 2025', ['Worlds 2025']),
+    ];
+    const r = relatedArticlesForTournament(list, { name: '2026 World Championship', begin_at: '2026-10-15T00:00:00Z' });
+    expect(r.map((a) => a.id)).toEqual([10]);
+  });
+
   it('limite le nombre d\'articles', () => {
     const many = Array.from({ length: 6 }, (_, i) => art(i, 'Monster Launch Invitational'));
     expect(relatedArticlesForTournament(many, { name: 'Monster Launch Invitational' })).toHaveLength(3);
