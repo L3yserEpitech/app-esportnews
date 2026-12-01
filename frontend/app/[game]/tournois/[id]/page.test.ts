@@ -45,3 +45,19 @@ describe('tournoi pendant une panne du backend', () => {
     await expect(TournamentDetailPage(props(SEGMENT))).rejects.toEqual(notFoundDigest);
   });
 });
+
+describe('indexation selon le niveau du tournoi', () => {
+  const tournament = (tier: string) => ({ id: 377513, name: 'Blast Frequent Flyers Program 2026', slug: 'blast-frequent-flyers-program-2026', tier, videogame: { name: 'Counter-Strike 2' } });
+  const metadataFor = async (tier: string) => {
+    stubBackend(() => new Response(JSON.stringify(tournament(tier)), { status: 200 }));
+    return generateMetadata(props(SEGMENT));
+  };
+
+  it('met les niveaux C et D en noindex, liens suivis', async () => {
+    for (const tier of ['c', 'd']) expect((await metadataFor(tier)).robots).toEqual({ index: false, follow: true });
+  });
+
+  it('laisse S, A, B et un niveau vide indexables', async () => {
+    for (const tier of ['s', 'a', 'b', '']) expect((await metadataFor(tier)).robots).toBeUndefined();
+  });
+});
