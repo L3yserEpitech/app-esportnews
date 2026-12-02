@@ -15,6 +15,8 @@ import { matchService } from './services/matchService';
 import { advertisementService } from './services/advertisementService';
 import { articleService } from './services/articleService';
 import { useGame } from './contexts/GameContext';
+import HomeEditorial from './components/home/HomeEditorial';
+import type { HomeSections } from './lib/homeSections';
 
 const formatDateToYYYYMMDD = (date: Date): string => {
   const year = date.getFullYear();
@@ -51,9 +53,11 @@ function pickBestMatchesOfDay(matches: LiveMatch[]): LiveMatch[] {
 interface HomePageClientProps {
   // Articles lus côté serveur (sans filtre de jeu) : présents dans le HTML initial.
   initialArticles?: NewsItem[];
+  // Sections de la home éditoriale (sans jeu sélectionné), construites côté serveur.
+  editorial?: HomeSections | null;
 }
 
-export default function HomePageClient({ initialArticles }: HomePageClientProps) {
+export default function HomePageClient({ initialArticles, editorial }: HomePageClientProps) {
   const t = useTranslations();
   const { games, selectedGame, setSelectedGame, isLoadingGames, isSelectionRestored, getSelectedGameData } = useGame();
   const [isSubscribed, setIsSubscribed] = useState(false);
@@ -187,14 +191,14 @@ export default function HomePageClient({ initialArticles }: HomePageClientProps)
 
       {/* Contenu principal - Ajusté pour la navbar fixe et le GameSelector */}
       <main className="container mx-auto px-4 py-8 pt-24 md:pt-27">
-        <div className="flex gap-8">
+        <div className="flex justify-center gap-8">
           {/* Contenu principal */}
-          <div className="flex-1 min-w-0 space-y-8">
+          <div className="flex-1 min-w-0 max-w-[1228px] space-y-8">
             {/* The H1 carries the page's keywords for search engines; what visitors
                 see is the section title below, shown only when there are matches. */}
             <h1 className="sr-only">{t('pages.home.h1')}</h1>
             {(isLoadingMatches || memoizedBestMatches.length > 0) && (
-              <h2 className="text-xl md:text-2xl font-bold tracking-tight text-[var(--color-text-primary)]">
+              <h2 className="!-mt-2 !mb-1.5 md:!-mt-[18px] md:!mb-3 text-xl md:text-2xl font-bold tracking-tight text-[var(--color-text-primary)]">
                 {t('pages.home.live_title')}
               </h2>
             )}
@@ -225,16 +229,38 @@ export default function HomePageClient({ initialArticles }: HomePageClientProps)
               </section>
             )}
 
-            {/* Section News */}
-            <NewsSection
-              featuredNews={memoizedFeaturedNews}
-              newsList={memoizedNewsList}
-              isLoading={isLoadingNews}
-              gameName={activeGameData?.full_name}
-              onShowAllGames={() => setSelectedGame(null)}
-            />
+            {editorial && !activeGameId ? (
+              <HomeEditorial
+                sections={editorial}
+                labels={{
+                  news: t('pages.home.news.title'),
+                  seeAll: t('pages.home.news.view_all_button'),
+                  portraits: t('pages.home.editorial.portraits'),
+                  portraitsLink: t('pages.home.editorial.portraits_link'),
+                  recent: t('pages.home.editorial.recent'),
+                  analyses: t('pages.home.editorial.analyses'),
+                  mostRead: t('pages.home.editorial.most_read'),
+                  fil: t('pages.home.editorial.fil'),
+                  read: t('pages.home.editorial.read'),
+                  advertising: t('pages.home.editorial.advertising'),
+                  rubricGaming: t('pages.home.editorial.rubric_gaming'),
+                  rubricTest: t('pages.home.editorial.rubric_test'),
+                }}
+              />
+            ) : (
+              <>
+                {/* Section News (jeu sélectionné) */}
+                <NewsSection
+                  featuredNews={memoizedFeaturedNews}
+                  newsList={memoizedNewsList}
+                  isLoading={isLoadingNews}
+                  gameName={activeGameData?.full_name}
+                  onShowAllGames={() => setSelectedGame(null)}
+                />
 
-            <AdSpot id="mobile-1" />
+                <AdSpot id="mobile-1" />
+              </>
+            )}
 
             {/* Section Tournois en cours */}
             <RunningTournaments />

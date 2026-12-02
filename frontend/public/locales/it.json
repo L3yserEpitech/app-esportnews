@@ -134,7 +134,19 @@
         "title": "Migliori partite del giorno"
       },
       "h1": "Notizie esport e risultati in diretta",
-      "live_title": "Partite in diretta"
+      "live_title": "Partite in diretta",
+      "editorial": {
+        "portraits": "Ritratti e interviste",
+        "portraits_link": "Tutti gli articoli →",
+        "recent": "Ultime notizie",
+        "analyses": "Analisi e inchieste",
+        "most_read": "I più letti · 7 giorni",
+        "fil": "Ultime dal feed",
+        "read": "Leggi",
+        "rubric_gaming": "Gaming",
+        "rubric_test": "Recensioni prodotti",
+        "advertising": "Pubblicità"
+      }
     },
     "login": {
       "content_de_vous_revoir": "Bentornato!",

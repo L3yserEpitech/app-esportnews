@@ -133,7 +133,19 @@
         "title": "Meilleurs matchs du jour"
       },
       "h1": "Actus esport et scores en direct",
-      "live_title": "Matchs en direct"
+      "live_title": "Matchs en direct",
+      "editorial": {
+        "portraits": "Portraits & interviews",
+        "portraits_link": "Tous les articles →",
+        "recent": "Dernières actus",
+        "analyses": "Analyses & enquêtes",
+        "most_read": "Les plus lus · 7 jours",
+        "fil": "Le fil de l'actu",
+        "read": "Lire",
+        "rubric_gaming": "Gaming",
+        "rubric_test": "Tests produits",
+        "advertising": "Publicité"
+      }
     },
     "login": {
       "content_de_vous_revoir": "Content de vous revoir !",

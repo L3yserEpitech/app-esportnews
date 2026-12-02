@@ -134,7 +134,19 @@
         "title": "Top-Matches des Tages"
       },
       "h1": "Esport-News und Live-Ergebnisse",
-      "live_title": "Live-Spiele"
+      "live_title": "Live-Spiele",
+      "editorial": {
+        "portraits": "Porträts & Interviews",
+        "portraits_link": "Alle Artikel →",
+        "recent": "Neueste News",
+        "analyses": "Analysen & Recherchen",
+        "most_read": "Meistgelesen · 7 Tage",
+        "fil": "News-Ticker",
+        "read": "Lesen",
+        "rubric_gaming": "Gaming",
+        "rubric_test": "Produkttests",
+        "advertising": "Werbung"
+      }
     },
     "login": {
       "content_de_vous_revoir": "Willkommen zurück!",

@@ -12,6 +12,9 @@ interface AdSpotProps {
   // Banners of the old `ads` table, used only while /api/ad-spots is not there.
   legacyAds?: Advertisement[];
   className?: string;
+  // Where this instance is shown, when it differs from the placement's own rule
+  // (a sidebar placement repeated in the page flow of a phone).
+  viewportOverride?: 'desktop' | 'mobile' | 'all';
 }
 
 function subscribeToDesktop(onChange: () => void) {
@@ -31,7 +34,7 @@ function useIsDesktop(): boolean | null {
 
 // One ad placement. The back-office decides what it shows through
 // GET /api/ad-spots: a custom banner, the AdSense unit, or nothing.
-export default function AdSpot({ id, legacyAds, className = '' }: AdSpotProps) {
+export default function AdSpot({ id, legacyAds, className = '', viewportOverride }: AdSpotProps) {
   const isDesktop = useIsDesktop();
   const [remote, setRemote] = useState<RemoteAdSpots | null | undefined>(undefined);
 
@@ -45,7 +48,7 @@ export default function AdSpot({ id, legacyAds, className = '' }: AdSpotProps) {
     };
   }, []);
 
-  const { viewport } = AD_SPOTS[id];
+  const viewport = viewportOverride ?? AD_SPOTS[id].viewport;
   if (isDesktop === null || remote === undefined) return null;
   if (viewport === 'desktop' && !isDesktop) return null;
   if (viewport === 'mobile' && isDesktop) return null;

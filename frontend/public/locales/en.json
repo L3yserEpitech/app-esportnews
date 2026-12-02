@@ -133,7 +133,19 @@
         "title": "Today's best matches"
       },
       "h1": "Esports news and live scores",
-      "live_title": "Live matches"
+      "live_title": "Live matches",
+      "editorial": {
+        "portraits": "Portraits & interviews",
+        "portraits_link": "All articles →",
+        "recent": "Latest news",
+        "analyses": "Analysis & investigations",
+        "most_read": "Most read · 7 days",
+        "fil": "News feed",
+        "read": "Read",
+        "rubric_gaming": "Gaming",
+        "rubric_test": "Product reviews",
+        "advertising": "Advertisement"
+      }
     },
     "login": {
       "content_de_vous_revoir": "Welcome back!",

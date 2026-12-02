@@ -133,7 +133,19 @@
         "title": "Mejores partidos del día"
       },
       "h1": "Noticias de esports y marcadores en directo",
-      "live_title": "Partidos en directo"
+      "live_title": "Partidos en directo",
+      "editorial": {
+        "portraits": "Retratos y entrevistas",
+        "portraits_link": "Todos los artículos →",
+        "recent": "Últimas noticias",
+        "analyses": "Análisis e investigaciones",
+        "most_read": "Lo más leído · 7 días",
+        "fil": "Última hora",
+        "read": "Leer",
+        "rubric_gaming": "Gaming",
+        "rubric_test": "Análisis de productos",
+        "advertising": "Publicidad"
+      }
     },
     "login": {
       "content_de_vous_revoir": "¡Nos alegra verte de nuevo!",
