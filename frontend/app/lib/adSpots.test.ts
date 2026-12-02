@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AD_SPOTS, parseFormat, resolveAdSpot, type RemoteAdSpots } from './adSpots';
+import { AD_SPOTS, isAdSensePath, parseFormat, resolveAdSpot, type RemoteAdSpots } from './adSpots';
 import type { Advertisement } from '../types';
 
 const legacy = (position: number, overrides: Partial<Advertisement> = {}): Advertisement => ({
@@ -115,5 +115,19 @@ describe('resolveAdSpot with /api/ad-spots', () => {
     const unknown = { 'sidebar-1': { mode: 'custom', creative: { ...creative, media_type: 'gif' } } } as unknown as RemoteAdSpots;
     expect(resolveAdSpot('sidebar-1', video)).toMatchObject({ creative: { media_type: 'video' } });
     expect(resolveAdSpot('sidebar-1', unknown)).toMatchObject({ creative: { media_type: 'image' } });
+  });
+});
+
+describe('isAdSensePath', () => {
+  it('allows the written pages', () => {
+    for (const path of ['/', '/news', '/articles', '/article/un-titre/02-12-2026', '/jeux/cs2']) {
+      expect(isAdSensePath(path)).toBe(true);
+    }
+  });
+
+  it('refuses pages built from match data, the back-office and the sign-in', () => {
+    for (const path of ['/match', '/cs/match/a-vs-b-X1', '/cs/tournois/un-tournoi-1', '/tournois/1', '/cs/equipe/vitality', '/cs/joueur/zywoo', '/admin', '/auth/login', null, undefined]) {
+      expect(isAdSensePath(path)).toBe(false);
+    }
   });
 });

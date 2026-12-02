@@ -27,6 +27,21 @@ export const AD_SPOTS: Record<AdSpotKey, AdSpotDefinition> = {
   'mobile-1': { adsenseSlot: '9470831648', adsenseSize: null, customFormat: '320x100', viewport: 'mobile' },
 };
 
+// AdSense only runs where the page is written content: the home page, the
+// articles and news lists, the articles and the game pages. Match, tournament,
+// team and player pages are built from Liquipedia data, and Google forbids ad
+// code on auto-generated pages. Direct banners are not concerned.
+export function isAdSensePath(pathname: string | null | undefined): boolean {
+  if (!pathname) return false;
+  return (
+    pathname === '/' ||
+    pathname === '/news' ||
+    pathname === '/articles' ||
+    pathname.startsWith('/article/') ||
+    pathname.startsWith('/jeux/')
+  );
+}
+
 export const DESKTOP_AD_QUERY = '(min-width: 1024px)';
 
 export interface AdSpotCreative {

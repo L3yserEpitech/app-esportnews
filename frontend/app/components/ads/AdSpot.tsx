@@ -2,7 +2,8 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { Advertisement } from '@/app/types';
-import { AD_SPOTS, DESKTOP_AD_QUERY, resolveAdSpot, type AdSpotKey, type RemoteAdSpots } from '@/app/lib/adSpots';
+import { usePathname } from 'next/navigation';
+import { AD_SPOTS, DESKTOP_AD_QUERY, isAdSensePath, resolveAdSpot, type AdSpotKey, type RemoteAdSpots } from '@/app/lib/adSpots';
 import { getAdSpots } from '@/app/services/adSpotService';
 import AdBanner from './AdBanner';
 import AdSenseUnit from './AdSenseUnit';
@@ -36,6 +37,7 @@ function useIsDesktop(): boolean | null {
 // GET /api/ad-spots: a custom banner, the AdSense unit, or nothing.
 export default function AdSpot({ id, legacyAds, className = '', viewportOverride }: AdSpotProps) {
   const isDesktop = useIsDesktop();
+  const pathname = usePathname();
   const [remote, setRemote] = useState<RemoteAdSpots | null | undefined>(undefined);
 
   useEffect(() => {
@@ -55,6 +57,7 @@ export default function AdSpot({ id, legacyAds, className = '', viewportOverride
 
   const spot = resolveAdSpot(id, remote, legacyAds);
   if (spot.mode === 'off') return null;
+  if (spot.mode === 'adsense' && !isAdSensePath(pathname)) return null;
 
   return (
     <div className={`ad-spot flex justify-center ${className}`} data-ad-spot={id}>
