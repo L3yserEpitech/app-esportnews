@@ -3,7 +3,6 @@
 import { NextIntlClientProvider } from 'next-intl';
 import Navbar from './Navbar';
 import Footer from './Footer';
-import AppPromoModal from '../common/AppPromoModal';
 import AppTopBanner from '../common/AppTopBanner';
 import { ThemeProvider } from '../providers/ThemeProvider';
 import { PreferencesProvider } from '../../contexts/PreferencesContext';
@@ -49,7 +48,6 @@ const ClientLayout: React.FC<ClientLayoutProps> = ({ children }) => {
             />
             {children}
             <Footer />
-            <AppPromoModal />
           </ToastProvider>
         </NextIntlClientProvider>
       </ThemeProvider>
