@@ -13,11 +13,26 @@ export interface Author {
   // ignores case and whitespace, so an accented spelling present in the table
   // must be listed here verbatim.
   aliases: string[];
+  // Only written when the person (or the editorial team) has supplied it.
+  jobTitle?: string;
+  bio?: string;
 }
 
 export const AUTHORS: Author[] = [
-  { slug: 'samuel-cohen', name: 'Samuel Cohen', aliases: ['Samuel C'] },
-  { slug: 'kenan-altarac', name: 'Kenan Altarac', aliases: [] },
+  {
+    slug: 'samuel-cohen',
+    name: 'Samuel Cohen',
+    aliases: ['Samuel C'],
+    jobTitle: 'Directeur du pôle numérique',
+    bio: "Samuel Cohen a cofondé la marque Esport News aux côtés de Kenan Altarac et dirige son pôle numérique. De profil commercial, il découvre l'univers de l'édition lors d'un stage au sein d'une maison d'édition, celle de la régie officielle du groupe Lafont Presse, et en garde un véritable coup de cœur pour ce métier. Il aime aussi écrire et signe des articles sur le site. Rocket League reste son jeu de cœur, mais sa veille s'étend à CS2, Valorant, League of Legends et Call of Duty.",
+  },
+  {
+    slug: 'kenan-altarac',
+    name: 'Kenan Altarac',
+    aliases: [],
+    jobTitle: 'Directeur de la publication et de la rédaction',
+    bio: "Cofondateur de la marque Esport News avec Samuel Cohen, Kenan Altarac en dirige la publication et la rédaction. Au profil plutôt financier, il nourrit une vraie passion pour l'écriture et pour l'édition dans les médias, un univers qu'il suit de près, sa famille ayant évolué dans ce milieu. Il fixe la ligne éditoriale d'un média qui se lit dans l'application, sur le site et dans le magazine, et répond de ce qui est publié. Son cœur penche pour Valorant, sans l'empêcher de suivre Call of Duty, Fortnite, League of Legends et Rocket League.",
+  },
   { slug: 'nathan-guillemant', name: 'Nathan Guillemant', aliases: [] },
   { slug: 'mickael-lemoult', name: 'Mickael Lemoult', aliases: [] },
   { slug: 'alexandre-foumangoye', name: 'Alexandre Foumangoye', aliases: [] },
@@ -27,10 +42,13 @@ export const AUTHORS: Author[] = [
   { slug: 'sami-zeroual', name: 'Sami Zeroual', aliases: [] },
   { slug: 'thomas-noel', name: 'Thomas Noël', aliases: [] },
   { slug: 'kenan-paris', name: 'Kenan Paris', aliases: [] },
-
-  // Only the initial is known for this byline; the full surname has to come
-  // from the editorial team before this entry can be completed.
-  { slug: 'shawn-a', name: 'Shawn A', aliases: [] },
+  {
+    slug: 'shawn-altarac',
+    name: 'Shawn Altarac',
+    aliases: ['Shawn A'],
+    jobTitle: 'Directeur des relations médias et partenariats',
+    bio: "Shawn Altarac dirige les relations médias et partenariats d'Esport News. Après des études en marketing, il a passé plus de cinq ans dans les médias, au sein de la régie officielle du groupe Lafont Presse, avec une spécialité dans le tourisme d'affaires et l'économie. Il est l'interlocuteur des marques, des organisateurs et des médias qui souhaitent travailler avec la rédaction. League of Legends est sa première passion ; il suit aussi de près Call of Duty, Valorant et Rocket League.",
+  },
 ];
 
 export function normalizeByline(raw: string | null | undefined): string {

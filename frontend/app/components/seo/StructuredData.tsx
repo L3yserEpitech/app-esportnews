@@ -108,9 +108,13 @@ export function ArticleSchema({
 export function AuthorSchema({
   name,
   url,
+  jobTitle,
+  description,
 }: {
   name: string;
   url: string;
+  jobTitle?: string;
+  description?: string;
 }) {
   const schema = {
     '@context': 'https://schema.org',
@@ -121,6 +125,8 @@ export function AuthorSchema({
       '@id': `${url}#person`,
       name,
       url,
+      ...(jobTitle ? { jobTitle } : {}),
+      ...(description ? { description } : {}),
       worksFor: PUBLISHER,
     },
   };
