@@ -2,13 +2,17 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { Info } from 'lucide-react';
+import { getTournamentIntro } from '../../../lib/tournamentIntros';
 import { buildTournamentSummary } from '../../../lib/tournamentSummary';
 import type { TournamentSectionProps } from './shared';
 
-export default function TournamentSummary({ tournament, totalMatches }: TournamentSectionProps) {
+export default function TournamentSummary({ tournament, wiki, totalMatches }: TournamentSectionProps) {
   const t = useTranslations('pages_detail.tournament_detail');
   const locale = useLocale();
-  const { sentence, rows } = buildTournamentSummary(tournament, totalMatches, t, locale);
+  const built = buildTournamentSummary(tournament, totalMatches, t, locale);
+  const rows = built.rows;
+  // La présentation de la rédaction remplace la phrase générée, qui disait la même chose en plus pauvre.
+  const sentence = getTournamentIntro(wiki || tournament.wiki, tournament.id) ? '' : built.sentence;
   if (!sentence && rows.length === 0) return null;
 
   return (

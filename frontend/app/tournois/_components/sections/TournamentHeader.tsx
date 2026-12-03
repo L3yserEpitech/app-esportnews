@@ -8,6 +8,8 @@ import { proxyImageUrl } from '../../../lib/imageProxy';
 import { formatCalendarDate } from '../../../lib/calendarDate';
 import { useHydrated } from '../../../hooks/useHydrated';
 import { useIsDarkTheme, pickThemeLogo } from '../../../hooks/useIsDarkTheme';
+import { getTournamentIntro } from '../../../lib/tournamentIntros';
+import TournamentIntro from './TournamentIntro';
 import type { TournamentSectionProps } from './shared';
 
 const formatDate = (dateString: string) =>
@@ -24,7 +26,7 @@ const getTierColor = (tier: string) => {
   return colors[tier.toLowerCase()] || colors['d'];
 };
 
-export default function TournamentHeader({ tournament }: TournamentSectionProps) {
+export default function TournamentHeader({ tournament, wiki }: TournamentSectionProps) {
   const t = useTranslations('pages_detail.tournament_detail');
   const [bannerError, setBannerError] = useState(false);
   const hydrated = useHydrated();
@@ -47,6 +49,8 @@ export default function TournamentHeader({ tournament }: TournamentSectionProps)
     if (finished) return { label: t('status_finished'), color: 'bg-[var(--color-text-muted)]/20 text-[var(--color-text-muted)] border-[var(--color-text-muted)]/30' };
     return { label: t('status_running'), color: 'bg-red-500/20 text-red-400 border-red-500/30' };
   })();
+
+  const intro = getTournamentIntro(wiki || tournament.wiki, tournament.id);
 
   return (
     <div className="container mx-auto px-4 pt-35">
@@ -81,6 +85,7 @@ export default function TournamentHeader({ tournament }: TournamentSectionProps)
           <h1 className="text-2xl sm:text-3xl font-bold text-[var(--color-text-primary)] leading-tight">
             {tournament.name}
           </h1>
+          {intro && <TournamentIntro paragraphs={intro} />}
         </div>
 
         {hasBanner && (
