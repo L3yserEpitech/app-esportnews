@@ -68,7 +68,7 @@ export default async function AuthorPage({ params, searchParams }: Params) {
 
   return (
     <div className="min-h-screen bg-bg-primary">
-      <AuthorSchema name={author.name} url={url} jobTitle={author.jobTitle} description={author.bio} />
+      <AuthorSchema name={author.name} url={url} jobTitle={author.jobTitle} description={author.bio} sameAs={author.linkedin ? [author.linkedin] : undefined} />
       <BreadcrumbSchema
         items={generateBreadcrumbs([
           { name: 'La rédaction', url: `${SITE_URL}/auteurs` },
@@ -91,6 +91,13 @@ export default async function AuthorPage({ params, searchParams }: Params) {
           <h1 className="text-3xl md:text-4xl font-bold text-text-primary mb-2">{author.name}</h1>
           {author.jobTitle && <p className="text-text-primary font-medium mb-2">{author.jobTitle}, Esport News</p>}
           {author.bio && <p className="text-text-secondary mb-3 max-w-2xl">{author.bio}</p>}
+          {author.linkedin && (
+            <p className="mb-3">
+              <a href={author.linkedin} target="_blank" rel="me noopener noreferrer" className="text-accent hover:underline font-medium">
+                LinkedIn
+              </a>
+            </p>
+          )}
           <p className="text-text-secondary">
             {total} {total > 1 ? 'articles publiés' : 'article publié'} sur Esport News
           </p>

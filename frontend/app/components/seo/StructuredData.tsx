@@ -110,11 +110,13 @@ export function AuthorSchema({
   url,
   jobTitle,
   description,
+  sameAs,
 }: {
   name: string;
   url: string;
   jobTitle?: string;
   description?: string;
+  sameAs?: string[];
 }) {
   const schema = {
     '@context': 'https://schema.org',
@@ -127,6 +129,7 @@ export function AuthorSchema({
       url,
       ...(jobTitle ? { jobTitle } : {}),
       ...(description ? { description } : {}),
+      ...(sameAs && sameAs.length ? { sameAs } : {}),
       worksFor: PUBLISHER,
     },
   };
