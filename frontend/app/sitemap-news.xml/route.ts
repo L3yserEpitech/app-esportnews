@@ -11,49 +11,62 @@ const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.esportnews.fr'
 const PUBLICATION_NAME = 'Esport News';
 const PUBLICATION_LANGUAGE = 'fr';
 
-const NEWS_CATEGORY = 'Actus';
+// Test produit stays out of the news feed.
+const NEWS_CATEGORIES = ['Actus', 'Analyse', 'Enquête', 'Gaming', 'Interview'];
 const WINDOW_MS = 48 * 60 * 60 * 1000; // Google News only accepts articles < 2 days old
 const MAX_URLS = 1000; // Google News sitemap hard cap
 
 type NewsEntry = { slug: string; title: string; created_at: string };
 
-export async function GET() {
-  const cutoff = Date.now() - WINDOW_MS;
-  const recent: NewsEntry[] = [];
+// Backend returns newest-first per category, so once we cross the 48h boundary
+// every remaining article of that category is older too — we can stop paging.
+async function recentForCategory(category: string, cutoff: number): Promise<{ entries: NewsEntry[]; newest: string | null }> {
+  const entries: NewsEntry[] = [];
   const pageSize = 100;
   let offset = 0;
-  let keepGoing = true;
-  let newestDate: string | null = null;
+  let newest: string | null = null;
 
-  // Backend returns newest-first, so once we cross the 48h boundary every
-  // remaining article is older too — we can stop paging.
-  while (keepGoing && recent.length < MAX_URLS) {
+  while (entries.length < MAX_URLS) {
     let batch;
     try {
-      batch = await articleService.getAllArticles({ category: NEWS_CATEGORY, limit: pageSize, offset });
+      batch = await articleService.getAllArticles({ category, limit: pageSize, offset });
     } catch {
       break;
     }
     if (!batch.length) break;
 
+    let crossed = false;
     for (const a of batch) {
       const ts = new Date(a.created_at).getTime();
       if (Number.isNaN(ts)) continue;
-      if (!newestDate) newestDate = a.created_at;
+      if (!newest) newest = a.created_at;
       if (ts < cutoff) {
-        keepGoing = false;
+        crossed = true;
         break;
       }
-      recent.push({ slug: a.slug, title: a.title, created_at: a.created_at });
-      if (recent.length >= MAX_URLS) {
-        keepGoing = false;
-        break;
-      }
+      entries.push({ slug: a.slug, title: a.title, created_at: a.created_at });
     }
 
-    if (batch.length < pageSize) break;
+    if (crossed || batch.length < pageSize) break;
     offset += pageSize;
   }
+  return { entries, newest };
+}
+
+export async function GET() {
+  const cutoff = Date.now() - WINDOW_MS;
+  const results = await Promise.all(NEWS_CATEGORIES.map((c) => recentForCategory(c, cutoff)));
+
+  const seen = new Set<string>();
+  const recent = results
+    .flatMap((r) => r.entries)
+    .filter((e) => (seen.has(e.slug) ? false : (seen.add(e.slug), true)))
+    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+    .slice(0, MAX_URLS);
+  const newestDate = results
+    .map((r) => r.newest)
+    .filter((d): d is string => !!d)
+    .sort((a, b) => new Date(b).getTime() - new Date(a).getTime())[0] ?? null;
 
   const urls = recent.length ? recent.map(newsUrl).join('') : indexUrl(newestDate);
 

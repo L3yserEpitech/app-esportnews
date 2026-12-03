@@ -36,9 +36,25 @@ export default function AProposPage() {
           <section>
             <h2 className="text-2xl font-semibold text-white mb-4">La rédaction</h2>
             <p>
-              Les articles sont écrits et relus par la rédaction d'Esport News. Chaque article est signé, et
-              tu retrouves les auteurs sur la page <Link href="/auteurs" className="text-[#F22E62] hover:underline">auteurs</Link>.
-              Kenan Altarac est directeur de la rédaction, Samuel Cohen est directeur du pôle numérique.
+              Kenan Altarac est directeur de la publication et de la rédaction, Samuel Cohen est directeur du
+              pôle numérique. Chaque article est signé par son auteur et relu avant publication : tu retrouves
+              les auteurs sur la page <Link href="/auteurs" className="text-[#F22E62] hover:underline">auteurs</Link>.
+            </p>
+            <p className="mt-4">
+              Nous citons nos sources (équipes, organisateurs, communiqués officiels) et nous disons quand une
+              information n'est pas confirmée. Une erreur ? Écris à{' '}
+              <a href="mailto:contact@esportnews.fr" className="text-[#F22E62] hover:underline">contact@esportnews.fr</a> :
+              nous corrigeons et nous l'indiquons dans l'article.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-semibold text-white mb-4">Intelligence artificielle</h2>
+            <p>
+              Nos journalistes peuvent s'aider d'outils d'intelligence artificielle pour la recherche, la mise en
+              forme ou la traduction. Chaque article est vérifié, relu et signé par un membre de la rédaction, qui
+              en reste responsable. Les données de matchs et de tournois sont mises à jour automatiquement à
+              partir de Liquipedia.
             </p>
           </section>
 
