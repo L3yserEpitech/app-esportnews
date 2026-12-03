@@ -1,14 +1,60 @@
 // Présentations éditoriales des grands tournois, écrites par la rédaction.
 // Clé : `<wiki>:<id>` (l'id n'est unique que dans son wiki). Un tournoi sans entrée garde sa page telle quelle.
-const INTROS: Record<string, string[]> = {
-  'counterstrike:345115': [
-    "Le PGL Major Singapore 2026 est le deuxième Major de Counter-Strike 2 de la saison, et le premier jamais organisé en Asie du Sud-Est. Du 24 novembre au 13 décembre, 32 équipes se disputent 1,25 million de dollars, dont 500 000 pour le vainqueur.",
-    "Trois phases suisses de 16 équipes, du 24 novembre au 6 décembre, réduisent le plateau à huit qualifiées. Seize équipes démarrent au Stage 1, huit invitées rejoignent la compétition au Stage 2, huit autres au Stage 3. Les deux premiers stages mêlent Bo1 et Bo3, le Stage 3 se joue uniquement en Bo3.",
-    "Les huit survivantes se retrouvent au Singapore Indoor Stadium du 10 au 13 décembre pour une phase finale à élimination directe : quarts et demi-finales en Bo3, grande finale en Bo5. Le Major est diffusé sur les chaînes officielles de PGL, dont Twitch.",
-  ],
+// `summary` : description Google / réseaux (160 caractères max, testé), `paragraphs` : texte affiché sur la page.
+export interface TournamentIntro {
+  summary: string;
+  paragraphs: string[];
+}
+
+export const INTROS: Record<string, TournamentIntro> = {
+  'counterstrike:345115': {
+    summary:
+      'PGL Major Singapore 2026 : 32 équipes, 1,25 million de dollars, du 24 novembre au 13 décembre. Format, calendrier et résultats du 2e Major CS2 de la saison.',
+    paragraphs: [
+      "Le PGL Major Singapore 2026 est le deuxième Major de Counter-Strike 2 de la saison, et le premier jamais organisé en Asie du Sud-Est. Du 24 novembre au 13 décembre, 32 équipes se disputent 1,25 million de dollars, dont 500 000 pour le vainqueur.",
+      "Trois phases suisses de 16 équipes, du 24 novembre au 6 décembre, réduisent le plateau à huit qualifiées. Seize équipes démarrent au Stage 1, huit invitées rejoignent la compétition au Stage 2, huit autres au Stage 3. Les deux premiers stages mêlent Bo1 et Bo3, le Stage 3 se joue uniquement en Bo3.",
+      "Les huit survivantes se retrouvent au Singapore Indoor Stadium du 10 au 13 décembre pour une phase finale à élimination directe : quarts et demi-finales en Bo3, grande finale en Bo5. Le Major est diffusé sur les chaînes officielles de PGL, dont Twitch.",
+    ],
+  },
+  'overwatch:136266': {
+    summary:
+      "OWCS World Finals 2026 : 12 équipes à Guangzhou du 2 au 6 décembre, en double élimination. Calendrier, résultats et bracket de la finale mondiale d'Overwatch.",
+    paragraphs: [
+      "Les OWCS World Finals referment la saison 2026 de l'Overwatch Champions Series, le circuit lancé en 2024 pour succéder à l'Overwatch League. Douze équipes, issues de quatre régions, se retrouvent à Guangzhou, en Chine, du 2 au 6 décembre : c'est la première fois que la finale mondiale quitte Stockholm.",
+      "Le tournoi se joue en double élimination, avec un tour d'avance pour la tête de série de chaque région. Les deux premiers jours se déroulent en studio, puis la compétition passe au Guangzhou Gymnasium du 4 au 6 décembre, jour de la grande finale. Twisted Minds, vainqueur en 2025, remet son titre en jeu.",
+    ],
+  },
+  'easportsfc:15981': {
+    summary:
+      'FC Pro 27 Open : 533 000 $ en jeu, phases de groupes du 30 novembre au 18 janvier, finale le 25 janvier 2027. Calendrier, résultats et classements EA SPORTS FC.',
+    paragraphs: [
+      "Le FC Pro 27 Open est l'un des temps forts de la saison FC Pro d'EA SPORTS FC 27 : 533 000 dollars de prize money, sur 2,5 millions répartis sur l'ensemble de la saison.",
+      "Les phases de groupes, en double round-robin, se jouent du 30 novembre 2026 au 18 janvier 2027, avant une finale le 25 janvier 2027. L'épreuve s'inscrit dans le parcours qui mène au FC Pro World Championship, doté d'un million de dollars.",
+    ],
+  },
+  'easportsfc:15655': {
+    summary:
+      "UEFA eEURO 2026 : 8 finalistes, finale le 12 décembre aux BBC Studios de Londres. Format, résultats et enjeux du tournoi EA SPORTS FC des sélections nationales.",
+    paragraphs: [
+      "L'UEFA eEURO 2026 réunit les meilleurs joueurs d'EA SPORTS FC sous les couleurs de leur sélection nationale. Après la sélection des joueurs fin août et une phase de groupes en ligne les 17 et 18 octobre, huit finalistes se sont qualifiés.",
+      "La finale a lieu le 12 décembre aux BBC Studios, à Londres, en une journée et en élimination directe. Le vainqueur décroche une place dans les Play-Ins du FC Pro World Championship. Le Danois Anders Vejrgang, vainqueur des deux premières éditions, remet son titre en jeu.",
+    ],
+  },
+  'dota2:194405': {
+    summary:
+      'DreamLeague Season 30 : 24 équipes, 750 000 $, du 2 au 13 décembre. Groupe suisse en Bo3, puis playoffs en double élimination. Résultats et bracket Dota 2.',
+    paragraphs: [
+      "DreamLeague Season 30 est le dernier tournoi Tier 1 de Dota 2 de l'année 2026. Vingt-quatre équipes, contre seize à l'édition précédente, s'affrontent en ligne du 2 au 13 décembre pour 750 000 dollars, en recul par rapport au million habituel, et 21 100 points ESL Pro Tour.",
+      "La phase de groupes, en système suisse sur six rondes, se joue du 2 au 7 décembre, toutes les séries en Bo3. Les huit meilleures équipes passent en playoffs, en double élimination, du 8 au 13 décembre : Bo3 partout, sauf la grande finale en Bo5.",
+    ],
+  },
 };
 
-export function getTournamentIntro(wiki: string | null | undefined, id: number | string | null | undefined): string[] | null {
+export function getTournamentIntroEntry(wiki: string | null | undefined, id: number | string | null | undefined): TournamentIntro | null {
   if (!wiki || id === null || id === undefined) return null;
   return INTROS[`${wiki}:${id}`] ?? null;
+}
+
+export function getTournamentIntro(wiki: string | null | undefined, id: number | string | null | undefined): string[] | null {
+  return getTournamentIntroEntry(wiki, id)?.paragraphs ?? null;
 }

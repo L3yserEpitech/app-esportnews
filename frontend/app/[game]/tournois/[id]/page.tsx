@@ -11,6 +11,7 @@ import { isLowTierTournament } from '../../../lib/tournamentIndexing';
 import { fetchArticlesServer } from '../../../lib/serverArticles';
 import { relatedArticlesForTournament } from '../../../lib/tournamentArticles';
 import TournamentDetailPageClient from '../../../tournois/_components/TournamentDetailPageClient';
+import { getTournamentIntroEntry } from '../../../lib/tournamentIntros';
 import { TournamentJsonLd } from '../../../components/seo/entityJsonLd';
 
 interface TournamentPageProps {
@@ -61,7 +62,7 @@ export async function generateMetadata({ params }: TournamentPageProps): Promise
       prizepool: tournament.prizepool,
     };
     const title = tournamentTitle(seo);
-    const description = tournamentDescription(seo);
+    const description = getTournamentIntroEntry(tournament.wiki, tournament.id)?.summary ?? tournamentDescription(seo);
     const banner = tournament.banner_url || tournament.banner_dark_url;
     const image = banner ? { url: proxyImageUrl(banner), alt: tournament.name } : DEFAULT_OG_IMAGE;
 

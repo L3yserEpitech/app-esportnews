@@ -1,5 +1,6 @@
 import { SportsEventSchema, TournamentSchema, BreadcrumbSchema, StructuredData, type EventStatus, type EventVenue } from './StructuredData';
 import { gameByWiki } from '../../lib/gameRegistry';
+import { getTournamentIntro } from '../../lib/tournamentIntros';
 
 // JSON-LD has to be emitted by the server page, never by the client component
 // that renders the rest of the view: a crawler reads the HTML before any
@@ -29,6 +30,7 @@ export interface MatchJsonLdInput {
 }
 
 export interface TournamentJsonLdInput {
+  id?: number | null;
   wiki?: string | null;
   name?: string | null;
   league?: { name?: string | null } | null;
@@ -115,12 +117,13 @@ export function TournamentJsonLd({
   image?: string;
 }) {
   const name = tournament.name || 'Tournoi';
+  const introText = getTournamentIntro(tournament.wiki, tournament.id)?.join(' ');
 
   return (
     <>
       <TournamentSchema
         name={name}
-        description={`Tournoi ${name} - ${tournament.league?.name || 'Esport'}`}
+        description={introText || `Tournoi ${name} - ${tournament.league?.name || 'Esport'}`}
         startDate={tournament.begin_at || undefined}
         endDate={tournament.end_at || undefined}
         status={cancelledOrPostponed(tournament.status)}
