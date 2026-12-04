@@ -106,7 +106,7 @@ const generateDateRange = (centerDate: Date, offset: number = 0, visibleCount: n
   return dates;
 };
 
-const MatchPage: React.FC = () => {
+const MatchPage: React.FC<{ serverSchedule?: React.ReactNode }> = ({ serverSchedule }) => {
   const t = useTranslations();
   const locale = useLocale();
   // This page is prerendered: its HTML must not hold the day of the deployment.
@@ -119,6 +119,8 @@ const MatchPage: React.FC = () => {
     prewarmImages(matchLogoUrls(matches));
   }, [matches]);
   const [loading, setLoading] = useState(true);
+  // The server's list stands in for the loader until the first fetch settles.
+  const [firstLoad, setFirstLoad] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [ads, setAds] = useState<Advertisement[]>([]);
   const [isLoadingAds, setIsLoadingAds] = useState(true);
@@ -184,6 +186,7 @@ const MatchPage: React.FC = () => {
       .finally(() => {
         if (fetchVersionRef.current === version) {
           setLoading(false);
+          setFirstLoad(false);
         }
       });
   // Uniquement des primitives dans les deps — pas de t, pas d'objets Date
@@ -630,7 +633,9 @@ const MatchPage: React.FC = () => {
 
               {/* Liste des matchs — key force React à détruire/recréer le DOM à chaque changement de date */}
               <div key={selectedDateStr}>
-                {loading ? (
+                {loading && firstLoad && serverSchedule ? (
+                  serverSchedule
+                ) : loading ? (
                   <ContentLoader label={t('pages_detail.match.loading')} icon={Swords} />
                 ) : sortedMatches.length === 0 ? (
                   <div className="text-center py-12">
