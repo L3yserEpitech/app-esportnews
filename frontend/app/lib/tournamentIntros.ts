@@ -48,6 +48,15 @@ export const INTROS: Record<string, TournamentIntro> = {
       "La phase de groupes, en système suisse sur six rondes, se joue du 2 au 7 décembre, toutes les séries en Bo3. Les huit meilleures équipes passent en playoffs, en double élimination, du 8 au 13 décembre : Bo3 partout, sauf la grande finale en Bo5.",
     ],
   },
+  'callofduty:29174': {
+    summary:
+      'Call of Duty League 2027 Kickoff Classic : 16 équipes, 20 000 $, du 4 au 13 décembre en ligne. Format, calendrier et résultats du lancement de la saison CDL.',
+    paragraphs: [
+      "Le Kickoff Classic ouvre la saison 2027 de la Call of Duty League. Ce tournoi en ligne se joue du 4 au 13 décembre 2026, avec 20 000 $ de dotation. La saison se joue sur Call of Duty: Modern Warfare 4. Il réunit les 12 équipes de la CDL et quatre équipes Challengers, soit 16 formations. Les quatre Challengers sont les deux meilleures équipes nord-américaines de chacune des Challengers Cup #1 et #2.",
+      "Le seeding n'a pas été fixé par la ligue : les équipes de la CDL se sont classées entre elles. La première semaine se joue en phase de groupes, et les huit meilleures équipes passent en semaine 2, un tableau à double élimination. Les groupes vont de A à D, et le tableau final comporte un upper bracket et un lower bracket.",
+      "Les matchs sont diffusés sur la chaîne YouTube officielle de la Call of Duty League.",
+    ],
+  },
 };
 
 export function getTournamentIntroEntry(wiki: string | null | undefined, id: number | string | null | undefined): TournamentIntro | null {
