@@ -37,6 +37,7 @@ export async function GET() {
     { path: 'sitemap-articles.xml', lastmod: articlesLastmod },
     { path: 'sitemap.xml' },
     { path: 'sitemap-jeux.xml' },
+    { path: 'sitemap-matches-upcoming.xml' },
     { path: 'sitemap-matches.xml' },
     { path: 'sitemap-tournaments.xml' },
     { path: 'image-sitemap.xml' },

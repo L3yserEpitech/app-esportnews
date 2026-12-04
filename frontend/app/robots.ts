@@ -36,6 +36,7 @@ export default function robots(): MetadataRoute.Robots {
       `${baseUrl}/sitemap-news.xml`,
       `${baseUrl}/sitemap-articles.xml`,
       `${baseUrl}/sitemap-tournaments.xml`,
+      `${baseUrl}/sitemap-matches-upcoming.xml`,
       `${baseUrl}/sitemap-matches.xml`,
       `${baseUrl}/sitemap-jeux.xml`,
       `${baseUrl}/image-sitemap.xml`,
