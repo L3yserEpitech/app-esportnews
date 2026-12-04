@@ -17,7 +17,11 @@ export default function StreamPlayer({ match, isLive }: MatchSectionProps) {
   const t = useTranslations('pages_detail.match_detail');
   const [selectedStreamIdx, setSelectedStreamIdx] = useState(0);
 
-  const sortedStreams = [...(match.streams_list || [])].sort((a, b) => {
+  // A Twitch link without a channel ("https://www.twitch.tv/") leads nowhere.
+  const usable = (match.streams_list || []).filter(
+    (s) => s.raw_url && (!s.raw_url.includes('twitch') || getTwitchChannel(s.raw_url)),
+  );
+  const sortedStreams = [...usable].sort((a, b) => {
     if (a.official && !b.official) return -1;
     if (!a.official && b.official) return 1;
     if (a.main && !b.main) return -1;
@@ -27,8 +31,12 @@ export default function StreamPlayer({ match, isLive }: MatchSectionProps) {
   if (sortedStreams.length === 0) return null;
 
   const selectedStream = sortedStreams[Math.min(selectedStreamIdx, sortedStreams.length - 1)];
-  const isTwitch = selectedStream?.raw_url?.includes('twitch');
-  const isYoutube = selectedStream?.raw_url?.includes('youtube');
+  // Liquipedia sometimes lists a stream with no channel or video id: no player
+  // then, only the link below.
+  const twitchChannel = selectedStream?.raw_url?.includes('twitch') ? getTwitchChannel(selectedStream.raw_url) : '';
+  const youtubeId = selectedStream?.raw_url?.includes('youtube') ? getYoutubeId(selectedStream.raw_url) : '';
+  const isTwitch = Boolean(twitchChannel);
+  const isYoutube = Boolean(youtubeId);
 
   return (
     <section>
@@ -48,7 +56,7 @@ export default function StreamPlayer({ match, isLive }: MatchSectionProps) {
           <div className="relative bg-black rounded-xl overflow-hidden" style={{ paddingBottom: '56.25%' }}>
             {isTwitch ? (
               <iframe
-                src={`https://player.twitch.tv/?channel=${getTwitchChannel(selectedStream.raw_url)}&parent=${typeof window !== 'undefined' ? window.location.hostname : 'localhost'}`}
+                src={`https://player.twitch.tv/?channel=${twitchChannel}&parent=${typeof window !== 'undefined' ? window.location.hostname : 'localhost'}`}
                 height="100%" width="100%" allowFullScreen
                 className="absolute inset-0 w-full h-full"
                 allow="autoplay"
@@ -56,7 +64,7 @@ export default function StreamPlayer({ match, isLive }: MatchSectionProps) {
             ) : isYoutube ? (
               <iframe
                 width="100%" height="100%"
-                src={`https://www.youtube.com/embed/${getYoutubeId(selectedStream.raw_url)}`}
+                src={`https://www.youtube.com/embed/${youtubeId}`}
                 title="YouTube video player"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 allowFullScreen
