@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { isBlockedCrawler, isBlockedCrawlerIp } from './app/lib/crawlers';
+import { CANONICAL_ORIGIN, hostPolicy } from './app/lib/canonicalHost';
 
 // robots.txt only asks: a crawler keeps its cached copy for hours or days, and
 // some ignore it. A 403 at the edge stops the page load, hence every API call
@@ -11,7 +12,13 @@ export function middleware(request: NextRequest) {
   if (isBlockedCrawler(request.headers.get('user-agent')) || isBlockedCrawlerIp(clientIp)) {
     return new NextResponse(null, { status: 403 });
   }
-  return NextResponse.next();
+  const policy = hostPolicy(request.headers.get('host'));
+  if (policy === 'redirect') {
+    return NextResponse.redirect(`${CANONICAL_ORIGIN}${request.nextUrl.pathname}${request.nextUrl.search}`, 308);
+  }
+  const response = NextResponse.next();
+  if (policy === 'noindex') response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  return response;
 }
 
 export const config = {
