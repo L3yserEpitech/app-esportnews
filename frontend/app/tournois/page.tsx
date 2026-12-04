@@ -1,8 +1,26 @@
 import { Metadata } from 'next';
 import TournamentsPageClient from './TournamentsPageClient';
 import { DEFAULT_OG_IMAGE } from '@/app/lib/seoHelpers';
+import ServerTournamentSchedule from '@/app/components/tournaments/ServerTournamentSchedule';
+import { buildTournamentSchedule, type ScheduleTournamentInput } from '@/app/lib/tournamentSchedule';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.esportnews.fr';
+const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:4000';
+
+// Regenerated every 10 minutes: the list it carries for crawlers comes from the
+// poller caches, never from a Liquipedia call.
+export const revalidate = 600;
+
+async function fetchList(path: string): Promise<ScheduleTournamentInput[]> {
+  try {
+    const res = await fetch(`${BACKEND_URL}${path}`, { next: { revalidate: 600 } });
+    if (!res.ok) return [];
+    const data = await res.json();
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
+}
 
 export const metadata: Metadata = {
   title: 'Tournois | Esport News - Toutes les Compétitions Esport',
@@ -26,6 +44,11 @@ export const metadata: Metadata = {
   },
 };
 
-export default function TournamentsPage() {
-  return <TournamentsPageClient />;
+export default async function TournamentsPage() {
+  const [running, upcoming] = await Promise.all([
+    fetchList('/api/tournaments?sort=tier'),
+    fetchList('/api/tournaments/upcoming'),
+  ]);
+  const schedule = buildTournamentSchedule(running, upcoming);
+  return <TournamentsPageClient serverSchedule={<ServerTournamentSchedule schedule={schedule} />} />;
 }

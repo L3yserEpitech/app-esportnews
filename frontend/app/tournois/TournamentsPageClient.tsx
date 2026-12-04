@@ -98,7 +98,7 @@ const generateDateRange = (centerDate: Date, offset: number = 0, visibleCount: n
 
 // --- Component ---
 
-const TournamentsPage: React.FC = () => {
+const TournamentsPage: React.FC<{ serverSchedule?: React.ReactNode }> = ({ serverSchedule }) => {
   const t = useTranslations();
   const { selectedGame, games, isLoadingGames: gamesLoading, setSelectedGame, getSelectedGameData } = useGame();
   const [tournaments, setTournaments] = useState<PandaTournament[]>([]);
@@ -108,6 +108,8 @@ const TournamentsPage: React.FC = () => {
     prewarmFromData(tournaments);
   }, [tournaments]);
   const [loading, setLoading] = useState(true);
+  // The server's list stands in for the loader until the first fetch settles.
+  const [firstLoad, setFirstLoad] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [ads, setAds] = useState<Advertisement[]>([]);
   const [isLoadingAds, setIsLoadingAds] = useState(true);
@@ -196,7 +198,10 @@ const TournamentsPage: React.FC = () => {
       setError(t('pages_detail.tournaments.error_loading'));
       setTournaments([]);
     } finally {
-      if (fetchVersionRef.current === version) setLoading(false);
+      if (fetchVersionRef.current === version) {
+        setLoading(false);
+        setFirstLoad(false);
+      }
     }
   }, [status, sortBy, selectedGame, selectedGameData, selectedDate, t]);
 
@@ -567,7 +572,9 @@ const TournamentsPage: React.FC = () => {
                 </div>
               )}
 
-              {loading ? (
+              {loading && firstLoad && serverSchedule ? (
+                serverSchedule
+              ) : loading ? (
                 <ContentLoader label={t('pages_detail.calendar.loading_tournaments')} icon={Trophy} />
               ) : filteredTournaments.length > 0 ? (
                 <div className="flex flex-col gap-3">
