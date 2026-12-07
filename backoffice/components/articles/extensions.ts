@@ -1,13 +1,14 @@
 import { Extension, Node } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import Link from '@tiptap/extension-link';
-import Image from '@tiptap/extension-image';
 import Placeholder from '@tiptap/extension-placeholder';
+import { ArticleImage, YouTubeEmbed } from './figure';
 
 // The body an article is saved with is the HTML of this editor, and the public
 // site renders that HTML as is. Every extension below therefore mirrors
 // frontend/components/admin/TiptapEditor.tsx (the editor of the site's /admin):
 // same nodes, same attributes, same classes in the output. Change both or none.
+// Images and YouTube live in figure.ts, a copy of frontend/app/lib/articleFigure.ts.
 
 // Verbatim from the site's editor, attribute rendering included.
 export const CustomVideo = Node.create({
@@ -89,7 +90,8 @@ export function articleExtensions(placeholder: string) {
     // StarterKit 3 ships its own Link: the configured one below must be the only one.
     StarterKit.configure({ link: false }),
     Link.configure({ openOnClick: false, HTMLAttributes: { class: 'text-[#F22E62] underline' } }),
-    Image.configure({ HTMLAttributes: { class: 'max-w-full h-auto rounded-lg my-4' } }),
+    ArticleImage,
+    YouTubeEmbed,
     CustomVideo,
     TwitterEmbed,
     TextAlign,

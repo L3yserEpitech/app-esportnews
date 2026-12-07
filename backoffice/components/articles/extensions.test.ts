@@ -21,7 +21,7 @@ function markSpec(type: string, attrs: Record<string, unknown>): Spec {
 
 describe('article editor schema', () => {
   it('has the nodes and marks of the site editor, each once', () => {
-    for (const node of ['paragraph', 'heading', 'blockquote', 'bulletList', 'orderedList', 'listItem', 'image', 'customVideo', 'twitterEmbed', 'hardBreak']) {
+    for (const node of ['paragraph', 'heading', 'blockquote', 'bulletList', 'orderedList', 'listItem', 'image', 'customVideo', 'twitterEmbed', 'youtubeEmbed', 'hardBreak']) {
       expect(schema.nodes[node], node).toBeDefined();
     }
     for (const mark of ['bold', 'italic', 'link', 'underline', 'strike']) {
@@ -40,10 +40,16 @@ describe('article editor schema', () => {
     });
   });
 
-  it('writes images with the classes the article page expects', () => {
-    const [tag, attrs] = nodeSpec('image', { src: 'https://cdn.example/a.jpg' });
-    expect(tag).toBe('img');
-    expect(attrs).toMatchObject({ src: 'https://cdn.example/a.jpg', class: 'max-w-full h-auto rounded-lg my-4' });
+  it('writes an image as a figure with the width and alignment classes the article page styles', () => {
+    const spec = nodeSpec('image', { src: 'https://cdn.example/a.jpg', alt: 'Un clavier', widthPct: 60, align: 'left', credit: 'Razer', naturalWidth: 1200, naturalHeight: 800 });
+    expect(spec[0]).toBe('figure');
+    expect(spec[1]).toEqual({ class: 'af af-w60 af-left' });
+    expect(spec[2]).toEqual(['img', { src: 'https://cdn.example/a.jpg', alt: 'Un clavier', title: null, width: 1200, height: 800, loading: 'lazy', decoding: 'async' }]);
+    expect(spec[3]).toEqual(['figcaption', {}, 'Crédit : Razer']);
+  });
+
+  it('writes a youtube video as the placeholder the site turns into a click-to-play player', () => {
+    expect(nodeSpec('youtubeEmbed', { videoId: 'dQw4w9WgXcQ' })).toEqual(['div', { 'data-youtube-id': 'dQw4w9WgXcQ', class: 'af-yt' }]);
   });
 
   it('writes a video with its four options and the same classes', () => {

@@ -2,11 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
-import { Image as ImageIcon, Link as LinkIcon, List, ListOrdered, Quote, Twitter, Video } from 'lucide-react';
+import { Image as ImageIcon, Link as LinkIcon, List, ListOrdered, Quote, Twitter, Video, Youtube } from 'lucide-react';
 import { api, errorMessage } from '@/lib/api';
 import { num } from '@/lib/format';
 import { Modal, Toggle, useToast } from '@/components/ui';
 import { articleExtensions, countWords, extractTweetId, readingMinutes } from './extensions';
+import { extractYouTubeId } from './figure';
 
 const VIDEO_OPTIONS = [
   { key: 'muted', label: 'Muet' },
@@ -52,6 +53,9 @@ export function RichText({
   const [tweetOpen, setTweetOpen] = useState(false);
   const [tweetUrl, setTweetUrl] = useState('');
   const [tweetError, setTweetError] = useState('');
+  const [youtubeOpen, setYoutubeOpen] = useState(false);
+  const [youtubeUrl, setYoutubeUrl] = useState('');
+  const [youtubeError, setYoutubeError] = useState('');
   const imageInput = useRef<HTMLInputElement>(null);
   const videoInput = useRef<HTMLInputElement>(null);
   const handlers = useRef({ onReady, onChange });
@@ -98,14 +102,13 @@ export function RichText({
         : null,
   });
 
-  const upload = async (file: File): Promise<string | null> => {
+  const upload = async (file: File): Promise<{ url: string; width?: number; height?: number } | null> => {
     setUploading(true);
     try {
       const form = new FormData();
       form.append('file', file);
       form.append('slug', slug);
-      const res = await api<{ url: string }>('/upload/article-content', { form });
-      return res.url;
+      return await api<{ url: string; width?: number; height?: number }>('/upload/article-content', { form });
     } catch (e) {
       toast.fail(errorMessage(e));
       return null;
@@ -116,14 +119,20 @@ export function RichText({
 
   const onImage = async (file: File | undefined) => {
     if (!file || !editor) return;
-    const url = await upload(file);
-    if (url) editor.chain().focus().setImage({ src: url }).run();
+    const res = await upload(file);
+    if (res) {
+      editor
+        .chain()
+        .focus()
+        .setImage({ src: res.url, naturalWidth: res.width ?? null, naturalHeight: res.height ?? null } as never)
+        .run();
+    }
   };
 
   const onVideo = async (file: File | undefined) => {
     if (!file) return;
-    const url = await upload(file);
-    if (url) setVideo({ url, options: DEFAULT_VIDEO });
+    const res = await upload(file);
+    if (res) setVideo({ url: res.url, options: DEFAULT_VIDEO });
   };
 
   const insertVideo = () => {
@@ -150,6 +159,18 @@ export function RichText({
     if (href) chain.setLink({ href }).run();
     else chain.unsetLink().run();
     setLinkOpen(false);
+  };
+
+  const insertYoutube = (e: FormEvent) => {
+    e.preventDefault();
+    if (!editor) return;
+    const videoId = extractYouTubeId(youtubeUrl);
+    if (!videoId) {
+      setYoutubeError("Adresse invalide. Collez le lien d'une vidéo YouTube (youtube.com, youtu.be ou Shorts).");
+      return;
+    }
+    editor.chain().focus().insertContent({ type: 'youtubeEmbed', attrs: { videoId } }).run();
+    setYoutubeOpen(false);
   };
 
   const insertTweet = (e: FormEvent) => {
@@ -266,6 +287,18 @@ export function RichText({
         >
           <Twitter aria-hidden="true" />
         </button>
+        <button
+          type="button"
+          aria-label="Intégrer une vidéo YouTube"
+          disabled={off}
+          onClick={() => {
+            setYoutubeUrl('');
+            setYoutubeError('');
+            setYoutubeOpen(true);
+          }}
+        >
+          <Youtube aria-hidden="true" />
+        </button>
         <span className="faible" style={{ marginLeft: 'auto', fontSize: 12, paddingRight: 6 }} aria-live="off">
           {uploading
             ? 'Envoi du fichier…'
@@ -376,6 +409,38 @@ export function RichText({
               </button>
               <button type="submit" className="btn btn-p">
                 Insérer le tweet
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
+      {youtubeOpen && (
+        <Modal title="Intégrer une vidéo YouTube" onClose={() => setYoutubeOpen(false)}>
+          <form onSubmit={insertYoutube} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div className="champ">
+              <label htmlFor="rt-youtube">Lien de la vidéo</label>
+              <input
+                id="rt-youtube"
+                type="text"
+                placeholder="https://www.youtube.com/watch?v=…"
+                value={youtubeUrl}
+                onChange={(e) => {
+                  setYoutubeUrl(e.target.value);
+                  setYoutubeError('');
+                }}
+              />
+              {youtubeError && (
+                <span className="erreur" role="alert">
+                  {youtubeError}
+                </span>
+              )}
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+              <button type="button" className="btn btn-s" onClick={() => setYoutubeOpen(false)}>
+                Annuler
+              </button>
+              <button type="submit" className="btn btn-p">
+                Insérer la vidéo
               </button>
             </div>
           </form>
