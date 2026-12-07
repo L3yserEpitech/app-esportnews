@@ -128,7 +128,7 @@ class AdminService {
     });
   }
 
-  async uploadCoverMedia(file: File): Promise<{ url: string }> {
+  async uploadCoverMedia(file: File): Promise<{ url: string; width?: number; height?: number }> {
     const formData = new FormData();
     formData.append('file', file);
 
@@ -141,7 +141,7 @@ class AdminService {
     return response.data;
   }
 
-  async uploadContentImage(file: File): Promise<{ url: string }> {
+  async uploadContentImage(file: File): Promise<{ url: string; width?: number; height?: number }> {
     const formData = new FormData();
     formData.append('file', file);
 

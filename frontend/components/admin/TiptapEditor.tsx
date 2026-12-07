@@ -3,7 +3,6 @@
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Link from "@tiptap/extension-link";
-import Image from "@tiptap/extension-image";
 import Placeholder from "@tiptap/extension-placeholder";
 import TextAlign from "@tiptap/extension-text-align";
 import { Node } from "@tiptap/core";
@@ -26,8 +25,10 @@ import {
   AlignJustify,
   Video as VideoIcon,
   Twitter as TwitterIcon,
+  Youtube as YoutubeIcon,
 } from "lucide-react";
 import { adminService } from "@/lib/adminService";
+import { ArticleImage, YouTubeEmbed, extractYouTubeId } from "@/app/lib/articleFigure";
 import { useState } from "react";
 import {
   Dialog,
@@ -162,6 +163,9 @@ export function TiptapEditor({ content, onChange, placeholder }: TiptapEditorPro
   const [twitterDialogOpen, setTwitterDialogOpen] = useState(false);
   const [tweetUrl, setTweetUrl] = useState('');
   const [tweetUrlError, setTweetUrlError] = useState('');
+  const [youtubeDialogOpen, setYoutubeDialogOpen] = useState(false);
+  const [youtubeUrl, setYoutubeUrl] = useState('');
+  const [youtubeUrlError, setYoutubeUrlError] = useState('');
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -173,11 +177,8 @@ export function TiptapEditor({ content, onChange, placeholder }: TiptapEditorPro
           class: "text-[#F22E62] underline",
         },
       }),
-      Image.configure({
-        HTMLAttributes: {
-          class: "max-w-full h-auto rounded-lg my-4",
-        },
-      }),
+      ArticleImage,
+      YouTubeEmbed,
       CustomVideo,
       TwitterEmbed,
       TextAlign.configure({
@@ -194,7 +195,7 @@ export function TiptapEditor({ content, onChange, placeholder }: TiptapEditorPro
     },
     editorProps: {
       attributes: {
-        class: "prose prose-invert max-w-none focus:outline-none min-h-[300px] p-4 text-white [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:text-white [&_h2]:mt-6 [&_h2]:mb-4 [&_h3]:text-xl [&_h3]:font-bold [&_h3]:text-white [&_h3]:mt-5 [&_h3]:mb-3 [&_p]:text-white [&_p]:text-base [&_strong]:font-bold [&_strong]:text-white [&_em]:italic [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_blockquote]:border-l-4 [&_blockquote]:border-[#F22E62] [&_blockquote]:pl-4 [&_blockquote]:text-gray-300 [&_a]:text-[#F22E62] [&_a]:underline [&_img]:rounded-lg [&_img]:my-4",
+        class: "prose prose-invert max-w-none focus:outline-none min-h-[300px] p-4 text-white [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:text-white [&_h2]:mt-6 [&_h2]:mb-4 [&_h3]:text-xl [&_h3]:font-bold [&_h3]:text-white [&_h3]:mt-5 [&_h3]:mb-3 [&_p]:text-white [&_p]:text-base [&_strong]:font-bold [&_strong]:text-white [&_em]:italic [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_blockquote]:border-l-4 [&_blockquote]:border-[#F22E62] [&_blockquote]:pl-4 [&_blockquote]:text-gray-300 [&_a]:text-[#F22E62] [&_a]:underline [&_img]:rounded-lg",
       },
     },
   });
@@ -220,8 +221,12 @@ export function TiptapEditor({ content, onChange, placeholder }: TiptapEditorPro
 
       setUploading(true);
       try {
-        const { url } = await adminService.uploadContentImage(file);
-        editor.chain().focus().setImage({ src: url }).run();
+        const { url, width, height } = await adminService.uploadContentImage(file);
+        editor
+          .chain()
+          .focus()
+          .setImage({ src: url, naturalWidth: width ?? null, naturalHeight: height ?? null } as never)
+          .run();
       } catch (error) {
         console.error("Error uploading image:", error);
         alert("Erreur lors de l'upload de l'image");
@@ -442,6 +447,17 @@ export function TiptapEditor({ content, onChange, placeholder }: TiptapEditorPro
           <TwitterIcon className="h-4 w-4" />
         </Button>
 
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() => { setYoutubeUrl(''); setYoutubeUrlError(''); setYoutubeDialogOpen(true); }}
+          className="text-gray-300 hover:text-white hover:bg-[#182859]/50"
+          title="Intégrer une vidéo YouTube"
+        >
+          <YoutubeIcon className="h-4 w-4" />
+        </Button>
+
         <div className="w-px h-6 bg-[#182859] mx-1" />
 
         <Button
@@ -546,6 +562,61 @@ export function TiptapEditor({ content, onChange, placeholder }: TiptapEditorPro
             </Button>
             <Button
               onClick={insertVideo}
+              className="bg-[#F22E62] hover:bg-[#F22E62]/80"
+            >
+              Insérer la vidéo
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      {/* YouTube Embed Dialog */}
+      <Dialog open={youtubeDialogOpen} onOpenChange={setYoutubeDialogOpen}>
+        <DialogContent className="bg-[#091626] border-[#182859]">
+          <DialogHeader>
+            <DialogTitle className="text-white flex items-center gap-2">
+              <YoutubeIcon className="h-4 w-4" />
+              Intégrer une vidéo YouTube
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-3 py-2">
+            <Label htmlFor="youtube-url" className="text-gray-300">
+              Lien de la vidéo
+            </Label>
+            <Input
+              id="youtube-url"
+              value={youtubeUrl}
+              onChange={(e) => { setYoutubeUrl(e.target.value); setYoutubeUrlError(''); }}
+              placeholder="https://www.youtube.com/watch?v=..."
+              className="bg-[#060B13] border-[#182859] text-white placeholder:text-gray-500"
+              onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
+            />
+            {youtubeUrlError && (
+              <p className="text-[#F22E62] text-sm">{youtubeUrlError}</p>
+            )}
+            <p className="text-gray-500 text-xs">
+              Lien youtube.com, youtu.be ou Shorts. La vidéo ne se charge qu'au clic du lecteur.
+            </p>
+          </div>
+
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setYoutubeDialogOpen(false)}
+              className="border-[#182859] text-white hover:bg-[#182859]"
+            >
+              Annuler
+            </Button>
+            <Button
+              onClick={() => {
+                const videoId = extractYouTubeId(youtubeUrl);
+                if (!videoId) {
+                  setYoutubeUrlError("Lien invalide. Collez le lien d'une vidéo YouTube.");
+                  return;
+                }
+                editor.chain().focus().insertContent({ type: 'youtubeEmbed', attrs: { videoId } }).run();
+                setYoutubeDialogOpen(false);
+              }}
               className="bg-[#F22E62] hover:bg-[#F22E62]/80"
             >
               Insérer la vidéo
