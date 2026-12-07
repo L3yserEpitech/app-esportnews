@@ -1,7 +1,9 @@
 package backoffice
 
 import (
+	"bytes"
 	"context"
+	"io"
 	"mime/multipart"
 	"net/http"
 	"path/filepath"
@@ -11,6 +13,7 @@ import (
 	"github.com/labstack/echo/v4"
 	"gorm.io/gorm"
 
+	"github.com/esportnews/backend/internal/imageopt"
 	"github.com/esportnews/backend/internal/models"
 	"github.com/esportnews/backend/internal/services"
 	"github.com/esportnews/backend/internal/utils"
@@ -131,20 +134,47 @@ func (m *Module) handleArticleUpload(base, what string) echo.HandlerFunc {
 			return m.internal(c, err)
 		}
 		defer src.Close()
+
+		ext := strings.ToLower(filepath.Ext(file.Filename))
+		contentType := file.Header.Get("Content-Type")
+		var body io.Reader = src
+		size := file.Size
+		width, height := 0, 0
+		if kind == "image" {
+			// Covers get the Open Graph format, body images a sane width; both come out as light WebP.
+			raw, err := io.ReadAll(io.LimitReader(src, maxImageUpload+1))
+			if err != nil {
+				return m.internal(c, err)
+			}
+			mode := imageopt.Content
+			if base == "articles/covers" {
+				mode = imageopt.Cover
+			}
+			res := imageopt.Process(raw, ext, mode)
+			body, size, width, height = bytes.NewReader(res.Data), int64(len(res.Data)), res.Width, res.Height
+			ext = res.Ext
+			if res.ContentType != "" {
+				contentType = res.ContentType
+			}
+		}
 		ctx, cancel := context.WithTimeout(c.Request().Context(), 10*time.Minute)
 		defer cancel()
 		publicURL, err := m.storage.Upload(ctx, services.UploadOptions{
 			Path:        folder,
-			Filename:    services.GenerateSlugFilename(slug, strings.ToLower(filepath.Ext(file.Filename))),
-			ContentType: file.Header.Get("Content-Type"),
-			Body:        src,
-			Size:        file.Size,
+			Filename:    services.GenerateSlugFilename(slug, ext),
+			ContentType: contentType,
+			Body:        body,
+			Size:        size,
 		})
 		if err != nil {
 			m.log.WithError(err).Error("[BO] article upload failed")
 			return fail(c, http.StatusBadGateway, "upload_failed", "L'envoi du fichier a échoué. Réessayez.")
 		}
 		m.audit(c, "media.uploaded", "media", publicURL, clip(file.Filename, 200), what)
-		return c.JSON(http.StatusOK, map[string]interface{}{"url": publicURL, "type": kind})
+		out := map[string]interface{}{"url": publicURL, "type": kind}
+		if width > 0 && height > 0 {
+			out["width"], out["height"] = width, height
+		}
+		return c.JSON(http.StatusOK, out)
 	}
 }

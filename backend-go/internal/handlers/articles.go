@@ -5,12 +5,14 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/labstack/echo/v4"
 
+	"github.com/esportnews/backend/internal/imageopt"
 	"github.com/esportnews/backend/internal/models"
 	"github.com/esportnews/backend/internal/services"
 )
@@ -335,16 +337,24 @@ func (h *ArticleHandler) UploadCoverMedia(c echo.Context) error {
 		path = "articles/covers/images"
 	}
 
+	upload := uploadBody{Body: src, Size: file.Size, Ext: filepath.Ext(file.Filename), ContentType: file.Header.Get("Content-Type")}
+	if mediaType != "video" {
+		// The cover is cropped to the Open Graph format and served as light WebP.
+		if upload, err = prepareUpload(file, src, imageopt.Cover); err != nil {
+			return echo.NewHTTPError(http.StatusInternalServerError, "Failed to read file")
+		}
+	}
+
 	// Generate filename
-	filename := services.GenerateSlugFilename(slug, file.Filename)
+	filename := services.GenerateSlugFilename(slug, upload.Ext)
 
 	// Upload to R2
 	publicURL, err := h.storageService.Upload(ctx, services.UploadOptions{
 		Path:        path,
 		Filename:    filename,
-		ContentType: file.Header.Get("Content-Type"),
-		Body:        src,
-		Size:        file.Size,
+		ContentType: upload.ContentType,
+		Body:        upload.Body,
+		Size:        upload.Size,
 	})
 	if err != nil {
 		return echo.NewHTTPError(http.StatusInternalServerError, fmt.Sprintf("Upload failed: %v", err))
@@ -353,6 +363,8 @@ func (h *ArticleHandler) UploadCoverMedia(c echo.Context) error {
 	return c.JSON(http.StatusOK, map[string]interface{}{
 		"success": true,
 		"url":     publicURL,
+		"width":   upload.Width,
+		"height":  upload.Height,
 	})
 }
 
@@ -376,16 +388,22 @@ func (h *ArticleHandler) UploadContentImage(c echo.Context) error {
 	}
 	defer src.Close()
 
+	// Body images are capped in width and served as light WebP; videos go through untouched.
+	upload, err := prepareUpload(file, src, imageopt.Content)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusInternalServerError, "Failed to read file")
+	}
+
 	// Generate filename
-	filename := services.GenerateSlugFilename(slug, file.Filename)
+	filename := services.GenerateSlugFilename(slug, upload.Ext)
 
 	// Upload to R2
 	publicURL, err := h.storageService.Upload(ctx, services.UploadOptions{
 		Path:        "articles/content/images",
 		Filename:    filename,
-		ContentType: file.Header.Get("Content-Type"),
-		Body:        src,
-		Size:        file.Size,
+		ContentType: upload.ContentType,
+		Body:        upload.Body,
+		Size:        upload.Size,
 	})
 	if err != nil {
 		return echo.NewHTTPError(http.StatusInternalServerError, fmt.Sprintf("Upload failed: %v", err))
@@ -394,6 +412,8 @@ func (h *ArticleHandler) UploadContentImage(c echo.Context) error {
 	return c.JSON(http.StatusOK, map[string]interface{}{
 		"success": true,
 		"url":     publicURL,
+		"width":   upload.Width,
+		"height":  upload.Height,
 	})
 }
 
