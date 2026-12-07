@@ -783,23 +783,21 @@ figure.af img { display: block; width: 100%; height: auto; margin: 0; border-rad
 .af-yt { position: relative; clear: both; margin: 1.5rem 0; aspect-ratio: 16 / 9; width: 100%; overflow: hidden; border-radius: 0.5rem; background: #000; }
 
 /* Dans l'éditeur */
-.af-edit { cursor: grab; }
 .af-edit.ProseMirror-selectednode { outline: 2px solid #F22E62; outline-offset: 3px; border-radius: 0.5rem; }
 .af-edit [hidden] { display: none !important; }
-.af-edit .af-warn { position: absolute; left: 6px; top: 6px; z-index: 2; padding: 2px 7px; border-radius: 4px; background: #b91c1c; color: #fff; font-size: 11px; font-weight: 600; line-height: 1.4; }
-.af-edit .af-handle { display: none; position: absolute; right: -7px; bottom: -7px; z-index: 3; width: 15px; height: 15px; border-radius: 4px; border: 2px solid #fff; background: #F22E62; cursor: nwse-resize; touch-action: none; }
-.af-edit.ProseMirror-selectednode .af-handle { display: block; }
-.af-edit .af-bar { display: none; position: absolute; left: 0; top: calc(100% + 10px); z-index: 20; box-sizing: border-box; width: max(100%, 330px); padding: 10px; border: 1px solid #2a3a5c; border-radius: 10px; background: #0b1424; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); cursor: default; color: #e5e7eb; font-size: 12.5px; text-align: left; }
-.af-edit.ProseMirror-selectednode .af-bar { display: block; }
-.af-edit .af-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 8px; }
-.af-edit .af-btn { min-width: 32px; height: 28px; padding: 0 8px; border: 1px solid #2a3a5c; border-radius: 6px; background: transparent; color: #e5e7eb; font-size: 12px; cursor: pointer; }
+.af-edit .af-warn { position: absolute; left: 6px; bottom: 6px; z-index: 2; padding: 2px 7px; border-radius: 4px; background: #b91c1c; color: #fff; font-size: 11px; font-weight: 600; line-height: 1.4; }
+.af-edit .af-bar { display: none; position: absolute; left: 6px; top: 6px; z-index: 20; flex-wrap: wrap; align-items: center; gap: 4px; max-width: calc(100% - 12px); padding: 6px; border: 1px solid #2a3a5c; border-radius: 10px; background: #0b1424; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); color: #e5e7eb; font-size: 12.5px; text-align: left; }
+.af-edit.ProseMirror-selectednode .af-bar { display: flex; }
+.af-edit .af-btn { min-width: 32px; height: 30px; padding: 0 9px; border: 1px solid #2a3a5c; border-radius: 6px; background: transparent; color: #e5e7eb; font-size: 12px; white-space: nowrap; cursor: pointer; }
 .af-edit .af-btn:hover { border-color: #F22E62; }
 .af-edit .af-btn.on { background: #F22E62; border-color: #F22E62; color: #fff; }
-.af-edit .af-sep { width: 1px; height: 18px; margin: 0 4px; background: #2a3a5c; }
-.af-edit .af-field { display: flex; flex-direction: column; gap: 3px; margin-top: 6px; }
+.af-edit .af-sep { width: 1px; height: 20px; margin: 0 3px; background: #2a3a5c; }
+.af-edit .af-panel { flex-basis: 100%; width: min(320px, 100%); margin-top: 4px; }
+.af-edit .af-field { display: flex; flex-direction: column; gap: 3px; margin-bottom: 6px; }
 .af-edit .af-field span { color: #9ca3af; font-size: 11.5px; }
 .af-edit .af-field input { box-sizing: border-box; width: 100%; height: 30px; padding: 0 9px; border: 1px solid #2a3a5c; border-radius: 6px; background: transparent; color: #e5e7eb; font-size: 13px; }
 .af-edit .af-field input:focus { outline: none; border-color: #F22E62; }
+.af-edit .af-ok { background: #F22E62; border-color: #F22E62; color: #fff; }
 .af-yt-edit { display: flex; align-items: center; justify-content: center; border: 1px dashed #2a3a5c; cursor: grab; }
 .af-yt-edit img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.55; margin: 0; }
 .af-yt-edit span { position: relative; padding: 6px 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.7); color: #fff; font-size: 13px; font-weight: 600; }

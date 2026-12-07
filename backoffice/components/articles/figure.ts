@@ -101,8 +101,6 @@ function field(label: string, placeholder: string, onCommit: (value: string) => 
 }
 
 export const ArticleImage = Image.extend({
-  draggable: true,
-
   addAttributes() {
     return {
       src: { default: null },
@@ -161,19 +159,13 @@ export const ArticleImage = Image.extend({
     return ({ node: initial, getPos, editor }) => {
       let node = initial;
       const dom = document.createElement('figure');
-      dom.draggable = true;
-
       const img = document.createElement('img');
       img.draggable = false;
       const caption = document.createElement('figcaption');
       caption.className = 'af-caption';
       const warn = document.createElement('span');
       warn.className = 'af-warn';
-      warn.textContent = 'Texte alternatif manquant';
-      const handle = document.createElement('span');
-      handle.className = 'af-handle';
-      handle.title = "Tirer pour changer la taille de l'image";
-      handle.setAttribute('role', 'separator');
+      warn.textContent = 'Légende manquante';
 
       const patch = (attrs: Partial<ImageAttrs>) => {
         const pos = getPos();
@@ -181,72 +173,67 @@ export const ArticleImage = Image.extend({
         editor.view.dispatch(editor.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, ...attrs }));
       };
 
+      // One bar, shown when the photo is selected: size, side, caption.
       const bar = document.createElement('div');
       bar.className = 'af-bar';
       bar.contentEditable = 'false';
-      // Typing in a field must not start a drag of the whole image.
-      bar.addEventListener('pointerenter', () => (dom.draggable = false));
-      bar.addEventListener('pointerleave', () => (dom.draggable = true));
-
-      const row = document.createElement('div');
-      row.className = 'af-row';
-      const aligns: [Align, string, string][] = [
-        ['left', '◧', 'Image à gauche, texte à droite'],
-        ['center', '▣', 'Image centrée'],
-        ['right', '◨', 'Image à droite, texte à gauche'],
+      const sizes: [number, string][] = [
+        [30, 'Petite'],
+        [50, 'Moyenne'],
+        [75, 'Grande'],
+        [100, 'Pleine largeur'],
       ];
-      const alignButtons = aligns.map(([value, label, title]) => ({ value, el: button(label, title, () => patch({ align: value })) }));
-      const sizeButtons = WIDTH_PRESETS.map((value) => ({ value, el: button(`${value}%`, `Largeur ${value} %`, () => patch({ widthPct: value })) }));
+      const sides: [Align, string, string][] = [
+        ['left', '◧', 'À gauche, le texte passe à droite'],
+        ['center', '▣', 'Centrée'],
+        ['right', '◨', 'À droite, le texte passe à gauche'],
+      ];
+      const sizeButtons = sizes.map(([value, label]) => ({ value, el: button(label, `Taille : ${label.toLowerCase()}`, () => patch({ widthPct: value })) }));
+      const sideButtons = sides.map(([value, label, title]) => ({ value, el: button(label, title, () => patch({ align: value })) }));
       const sep = () => Object.assign(document.createElement('span'), { className: 'af-sep' });
-      row.append(...alignButtons.map((b) => b.el), sep(), ...sizeButtons.map((b) => b.el));
 
-      const alt = field('Texte alternatif', "Décrivez l'image (utile pour Google et l'accessibilité)", (value) => patch({ alt: value.trim() || null }));
-      const credit = field('Crédit', 'Ex. Razer, Riot Games, Esport News', (value) => patch({ credit: value.trim() || null }));
-      bar.append(row, alt.wrap, credit.wrap);
+      const panel = document.createElement('div');
+      panel.className = 'af-panel';
+      panel.hidden = true;
+      const alt = field('Description', 'Ce que montre la photo (utile pour Google)', () => {});
+      const credit = field('Crédit', 'Ex. Razer, Riot Games', () => {});
+      const done = button('OK', 'Enregistrer la légende', () => {
+        patch({ alt: alt.input.value.trim() || null, credit: credit.input.value.trim() || null });
+        panel.hidden = true;
+      }, 'af-ok');
+      panel.append(alt.wrap, credit.wrap, done);
+      for (const input of [alt.input, credit.input]) {
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            done.click();
+          }
+        });
+      }
+      const captionBtn = button('Légende', 'Description et crédit de la photo', () => {
+        panel.hidden = !panel.hidden;
+        if (!panel.hidden) alt.input.focus();
+      }, 'af-caption-btn');
 
-      dom.append(img, handle, warn, caption, bar);
+      bar.append(...sizeButtons.map((b) => b.el), sep(), ...sideButtons.map((b) => b.el), sep(), captionBtn, panel);
+      dom.append(img, warn, caption, bar);
 
       const sync = () => {
         const a = node.attrs as ImageAttrs;
         dom.className = `${figureClass(a.widthPct, a.align)} af-edit`;
-        dom.draggable = true;
         if (img.getAttribute('src') !== a.src) img.setAttribute('src', a.src ?? '');
         img.alt = a.alt ?? '';
         warn.hidden = Boolean(a.alt && a.alt.trim());
         caption.textContent = a.credit ? `${CREDIT_PREFIX}${a.credit}` : '';
         caption.hidden = !a.credit;
-        alignButtons.forEach(({ value, el }) => el.classList.toggle('on', a.align === value));
         sizeButtons.forEach(({ value, el }) => el.classList.toggle('on', snapWidth(a.widthPct) === value));
-        if (document.activeElement !== alt.input) alt.input.value = a.alt ?? '';
-        if (document.activeElement !== credit.input) credit.input.value = a.credit ?? '';
+        sideButtons.forEach(({ value, el }) => el.classList.toggle('on', a.align === value));
+        if (panel.hidden) {
+          alt.input.value = a.alt ?? '';
+          credit.input.value = a.credit ?? '';
+        }
       };
       sync();
-
-      // Drag the corner: the width follows the pointer, snapped to 5 %.
-      handle.addEventListener('pointerdown', (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        const parentWidth = dom.parentElement?.clientWidth || dom.getBoundingClientRect().width;
-        const startX = event.clientX;
-        const startWidth = dom.getBoundingClientRect().width;
-        let pct = (node.attrs as ImageAttrs).widthPct;
-        handle.setPointerCapture(event.pointerId);
-        dom.draggable = false;
-        const move = (e: PointerEvent) => {
-          pct = snapWidth(((startWidth + e.clientX - startX) / parentWidth) * 100);
-          dom.className = `${figureClass(pct, (node.attrs as ImageAttrs).align)} af-edit`;
-        };
-        const end = () => {
-          handle.removeEventListener('pointermove', move);
-          handle.removeEventListener('pointerup', end);
-          handle.removeEventListener('pointercancel', end);
-          dom.draggable = true;
-          patch({ widthPct: pct });
-        };
-        handle.addEventListener('pointermove', move);
-        handle.addEventListener('pointerup', end);
-        handle.addEventListener('pointercancel', end);
-      });
 
       return {
         dom,
@@ -256,7 +243,10 @@ export const ArticleImage = Image.extend({
           sync();
           return true;
         },
-        stopEvent: (event: Event) => event.target instanceof globalThis.Node && (bar.contains(event.target) || handle.contains(event.target)),
+        deselectNode() {
+          panel.hidden = true;
+        },
+        stopEvent: (event: Event) => event.target instanceof globalThis.Node && bar.contains(event.target),
         ignoreMutation: () => true,
       };
     };
