@@ -28,7 +28,7 @@ import {
   Youtube as YoutubeIcon,
 } from "lucide-react";
 import { adminService } from "@/lib/adminService";
-import { ArticleImage, YouTubeEmbed, extractYouTubeId } from "@/app/lib/articleFigure";
+import { ArticleImage, YouTubeEmbed, extractYouTubeId, handleFigureDrop } from "@/app/lib/articleFigure";
 import { useState } from "react";
 import {
   Dialog,
@@ -170,7 +170,7 @@ export function TiptapEditor({ content, onChange, placeholder }: TiptapEditorPro
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [
-      StarterKit,
+      StarterKit.configure({ dropcursor: { color: '#F22E62', width: 3 } }),
       Link.configure({
         openOnClick: false,
         HTMLAttributes: {
@@ -194,6 +194,7 @@ export function TiptapEditor({ content, onChange, placeholder }: TiptapEditorPro
       onChange(editor.getHTML());
     },
     editorProps: {
+      handleDrop: handleFigureDrop,
       attributes: {
         class: "prose prose-invert max-w-none focus:outline-none min-h-[300px] p-4 text-white [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:text-white [&_h2]:mt-6 [&_h2]:mb-4 [&_h3]:text-xl [&_h3]:font-bold [&_h3]:text-white [&_h3]:mt-5 [&_h3]:mb-3 [&_p]:text-white [&_p]:text-base [&_strong]:font-bold [&_strong]:text-white [&_em]:italic [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_blockquote]:border-l-4 [&_blockquote]:border-[#F22E62] [&_blockquote]:pl-4 [&_blockquote]:text-gray-300 [&_a]:text-[#F22E62] [&_a]:underline [&_img]:rounded-lg",
       },

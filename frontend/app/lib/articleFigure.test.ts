@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { Editor } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
-import { ArticleImage, YouTubeEmbed, extractYouTubeId, figureClass, readFigureClass, snapWidth } from './articleFigure';
+import { ArticleImage, YouTubeEmbed, dropAlign, extractYouTubeId, figureClass, moveFigureTo, readFigureClass, snapWidth } from './articleFigure';
 
 function roundTrip(html: string): string {
   const editor = new Editor({ extensions: [StarterKit, ArticleImage, YouTubeEmbed], content: html });
@@ -89,5 +89,47 @@ describe('youtube embed', () => {
     for (const input of ['', 'https://vimeo.com/123456789', 'https://www.youtube.com/@EsportNews', 'https://www.youtube.com/watch?v=short', 'https://evil.test/watch?v=dQw4w9WgXcQ', 'pas un lien']) {
       expect(extractYouTubeId(input), input).toBeNull();
     }
+  });
+});
+
+describe('moving a photo by hand', () => {
+  it('picks the side from where it is dropped in the text column', () => {
+    expect(dropAlign(110, 100, 400)).toBe('left');
+    expect(dropAlign(300, 100, 400)).toBe('center');
+    expect(dropAlign(480, 100, 400)).toBe('right');
+  });
+
+  function setup() {
+    const editor = new Editor({
+      extensions: [StarterKit, ArticleImage],
+      content: '<p>un</p><figure class="af af-w50 af-center"><img src="https://x/a.webp" alt="a"></figure><p>deux</p><p>trois</p>',
+    });
+    const view = editor.view;
+    const image = [...Array(editor.state.doc.content.size).keys()].find((p) => editor.state.doc.nodeAt(p)?.type.name === 'image')!;
+    editor.commands.setNodeSelection(image);
+    // jsdom has no layout: fake where each block is and which one a point lands in.
+    const blocks = new Map<number, number>();
+    editor.state.doc.forEach((node, offset, i) => blocks.set(offset, i));
+    view.posAtCoords = ({ top }: { left: number; top: number }) => ({ pos: top < 100 ? 2 : 8, inside: -1 });
+    view.nodeDOM = () => Object.assign(document.createElement('div'), { getBoundingClientRect: () => ({ top: 0, height: 100 }) as DOMRect });
+    view.dom.getBoundingClientRect = () => ({ left: 0, width: 400 }) as DOMRect;
+    return { editor, view };
+  }
+
+  const order = (editor: Editor) => editor.getJSON().content!.map((n) => (n.type === 'paragraph' ? (n.content![0] as { text?: string }).text : n.type));
+
+  it('moves the photo below the paragraph it is dropped on, and sets its side', () => {
+    const { editor, view } = setup();
+    // dropped on the lower half of the last-but-one block, in the left quarter of the column
+    expect(moveFigureTo(view as never, 20, 180)).toBe(true);
+    expect(order(editor)).toEqual(['un', 'deux', 'image', 'trois']);
+    expect(editor.getHTML()).toContain('af-left');
+    editor.destroy();
+  });
+
+  it('leaves non-photo selections to ProseMirror', () => {
+    const editor = new Editor({ extensions: [StarterKit, ArticleImage], content: '<p>un</p>' });
+    expect(moveFigureTo(editor.view as never, 0, 0)).toBe(false);
+    editor.destroy();
   });
 });

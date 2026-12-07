@@ -101,6 +101,8 @@ function field(label: string, placeholder: string, onCommit: (value: string) => 
 }
 
 export const ArticleImage = Image.extend({
+  draggable: true,
+
   addAttributes() {
     return {
       src: { default: null },
@@ -216,7 +218,40 @@ export const ArticleImage = Image.extend({
       }, 'af-caption-btn');
 
       bar.append(...sizeButtons.map((b) => b.el), sep(), ...sideButtons.map((b) => b.el), sep(), captionBtn, panel);
-      dom.append(img, warn, caption, bar);
+      // Edge and corner handles: pull to resize, in 5 % steps.
+      const handles = (['w', 'e', 'sw', 'se'] as const).map((corner) => {
+        const el = document.createElement('span');
+        el.className = `af-h af-h-${corner}`;
+        el.contentEditable = 'false';
+        el.addEventListener('pointerdown', (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          const parentWidth = dom.parentElement?.clientWidth || dom.getBoundingClientRect().width;
+          const startX = event.clientX;
+          const startWidth = dom.getBoundingClientRect().width;
+          const west = corner === 'w' || corner === 'sw';
+          let pct = (node.attrs as ImageAttrs).widthPct;
+          el.setPointerCapture(event.pointerId);
+          const move = (e: PointerEvent) => {
+            // A centred photo grows on both sides, so its edge follows the pointer at half speed.
+            const factor = (node.attrs as ImageAttrs).align === 'center' ? 2 : 1;
+            const dx = (e.clientX - startX) * factor * (west ? -1 : 1);
+            pct = snapWidth(((startWidth + dx) / parentWidth) * 100);
+            dom.className = `${figureClass(pct, (node.attrs as ImageAttrs).align)} af-edit ProseMirror-selectednode`;
+          };
+          const end = () => {
+            el.removeEventListener('pointermove', move);
+            el.removeEventListener('pointerup', end);
+            el.removeEventListener('pointercancel', end);
+            patch({ widthPct: pct });
+          };
+          el.addEventListener('pointermove', move);
+          el.addEventListener('pointerup', end);
+          el.addEventListener('pointercancel', end);
+        });
+        return el;
+      });
+      dom.append(img, warn, caption, bar, ...handles);
 
       const sync = () => {
         const a = node.attrs as ImageAttrs;
@@ -246,7 +281,8 @@ export const ArticleImage = Image.extend({
         deselectNode() {
           panel.hidden = true;
         },
-        stopEvent: (event: Event) => event.target instanceof globalThis.Node && bar.contains(event.target),
+        stopEvent: (event: Event) =>
+          event.target instanceof globalThis.Node && (bar.contains(event.target) || handles.some((h) => h === event.target)),
         ignoreMutation: () => true,
       };
     };
@@ -295,3 +331,63 @@ export const YouTubeEmbed = Node.create({
     };
   },
 });
+
+// Where a dropped photo lands: the outer quarters of the text column put it on
+// that side (the text then wraps around it), the middle keeps it on its own line.
+export function dropAlign(x: number, left: number, width: number): Align {
+  const ratio = (x - left) / width;
+  return ratio < 0.25 ? 'left' : ratio > 0.75 ? 'right' : 'center';
+}
+
+type PMNode = { type: { name: string; create(attrs: Record<string, unknown>): PMNode }; attrs: Record<string, unknown>; nodeSize: number };
+type View = {
+  dom: HTMLElement;
+  state: {
+    selection: { from: number; to: number; node?: PMNode };
+    doc: { resolve(pos: number): { depth: number; before(d: number): number; after(d: number): number } };
+    tr: { delete(a: number, b: number): any; insert(pos: number, node: PMNode): any; mapping: { map(pos: number): number } };
+  };
+  posAtCoords(c: { left: number; top: number }): { pos: number } | null;
+  nodeDOM(pos: number): Node | null;
+  dispatch(tr: unknown): void;
+};
+
+// Moves the selected photo to the block boundary nearest to the drop point.
+// Returns true when it handled the drop (otherwise ProseMirror's own move runs).
+export function moveFigureTo(view: View, clientX: number, clientY: number): boolean {
+  const { selection } = view.state;
+  const node = selection.node;
+  if (!node || node.type.name !== 'image') return false;
+  const drop = view.posAtCoords({ left: clientX, top: clientY });
+  if (!drop) return false;
+
+  const $pos = view.state.doc.resolve(drop.pos);
+  let boundary = drop.pos;
+  if ($pos.depth > 0) {
+    const start = $pos.before(1);
+    const el = view.nodeDOM(start);
+    const box = el instanceof HTMLElement ? el.getBoundingClientRect() : null;
+    boundary = box && clientY > box.top + box.height / 2 ? $pos.after(1) : start;
+  }
+  const rect = view.dom.getBoundingClientRect();
+  const align = dropAlign(clientX, rect.left, rect.width);
+  const moved = node.type.create({ ...node.attrs, align });
+
+  // Dropping on itself only changes the side.
+  const inPlace = boundary >= selection.from && boundary <= selection.to;
+  const tr = view.state.tr;
+  tr.delete(selection.from, selection.to);
+  const at = inPlace ? selection.from : boundary > selection.from ? boundary - node.nodeSize : boundary;
+  tr.insert(at, moved);
+  view.dispatch(tr);
+  return true;
+}
+
+// For `editorProps.handleDrop` of both editors.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function handleFigureDrop(view: any, event: DragEvent, _slice: unknown, moved: boolean): boolean {
+  if (!moved) return false;
+  const handled = moveFigureTo(view as View, event.clientX, event.clientY);
+  if (handled) event.preventDefault();
+  return handled;
+}

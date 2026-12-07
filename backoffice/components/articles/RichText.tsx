@@ -7,7 +7,7 @@ import { api, errorMessage } from '@/lib/api';
 import { num } from '@/lib/format';
 import { Modal, Toggle, useToast } from '@/components/ui';
 import { articleExtensions, countWords, extractTweetId, readingMinutes } from './extensions';
-import { extractYouTubeId } from './figure';
+import { extractYouTubeId, handleFigureDrop } from './figure';
 
 const VIDEO_OPTIONS = [
   { key: 'muted', label: 'Muet' },
@@ -61,7 +61,10 @@ export function RichText({
   const handlers = useRef({ onReady, onChange });
   handlers.current = { onReady, onChange };
   const editorProps = useMemo(
-    () => ({ attributes: { class: 'corps', role: 'textbox', 'aria-multiline': 'true', 'aria-label': "Contenu de l'article" } }),
+    () => ({
+      handleDrop: handleFigureDrop,
+      attributes: { class: 'corps', role: 'textbox', 'aria-multiline': 'true', 'aria-label': "Contenu de l'article" },
+    }),
     [],
   );
 

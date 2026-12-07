@@ -88,7 +88,7 @@ export const TextAlign = Extension.create({
 export function articleExtensions(placeholder: string) {
   return [
     // StarterKit 3 ships its own Link: the configured one below must be the only one.
-    StarterKit.configure({ link: false }),
+    StarterKit.configure({ link: false, dropcursor: { color: '#f22e62', width: 3 } }),
     Link.configure({ openOnClick: false, HTMLAttributes: { class: 'text-[#F22E62] underline' } }),
     ArticleImage,
     YouTubeEmbed,
