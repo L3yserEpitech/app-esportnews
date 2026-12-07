@@ -2627,6 +2627,16 @@ textarea::placeholder {
 .corps .af-w100 { width: 100%; }
 .corps .af-left { float: left; margin: 0.35rem 1.5rem 1rem 0; }
 .corps .af-right { float: right; margin: 0.35rem 0 1rem 1.5rem; }
+
+/* Une photo large ne flotte pas : elle garde sa propre ligne */
+.corps .af-w65.af-left, .corps .af-w65.af-right { float: none; margin-left: 0; margin-right: 0; }
+.corps .af-w70.af-left, .corps .af-w70.af-right { float: none; margin-left: 0; margin-right: 0; }
+.corps .af-w75.af-left, .corps .af-w75.af-right { float: none; margin-left: 0; margin-right: 0; }
+.corps .af-w80.af-left, .corps .af-w80.af-right { float: none; margin-left: 0; margin-right: 0; }
+.corps .af-w85.af-left, .corps .af-w85.af-right { float: none; margin-left: 0; margin-right: 0; }
+.corps .af-w90.af-left, .corps .af-w90.af-right { float: none; margin-left: 0; margin-right: 0; }
+.corps .af-w95.af-left, .corps .af-w95.af-right { float: none; margin-left: 0; margin-right: 0; }
+.corps .af-w100.af-left, .corps .af-w100.af-right { float: none; margin-left: 0; margin-right: 0; }
 @media (max-width: 640px) {
   .corps figure.af { float: none; width: 100% !important; margin: 1.25rem 0; }
 }
