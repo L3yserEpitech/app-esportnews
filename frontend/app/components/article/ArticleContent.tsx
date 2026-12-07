@@ -3,6 +3,8 @@
 import { Component, useMemo } from 'react';
 import type { ErrorInfo, ReactNode } from 'react';
 import { Tweet } from 'react-tweet';
+import YouTubeEmbed from './YouTubeEmbed';
+import { parseSegments } from '@/app/lib/articleSegments';
 import styles from './ArticleContent.module.css';
 
 class TweetErrorBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { hasError: boolean }> {
@@ -23,34 +25,6 @@ interface ArticleContentProps {
   isDarkMode?: boolean;
 }
 
-type Segment = { type: 'html'; html: string } | { type: 'tweet'; id: string };
-
-function parseSegments(html: string): Segment[] {
-  if (!html || typeof html !== 'string') return [{ type: 'html', html: html ?? '' }];
-  const pattern = /<div[^>]+data-tweet-id="(\d{10,20})"[^>]*>(?:[\s\S]*?<\/div>)?/gi;
-  const matches = [...html.matchAll(pattern)];
-
-  if (matches.length === 0) return [{ type: 'html', html }];
-
-  const segments: Segment[] = [];
-  let lastIndex = 0;
-
-  for (const match of matches) {
-    const matchStart = match.index ?? 0;
-    if (matchStart > lastIndex) {
-      segments.push({ type: 'html', html: html.slice(lastIndex, matchStart) });
-    }
-    segments.push({ type: 'tweet', id: match[1] });
-    lastIndex = matchStart + match[0].length;
-  }
-
-  if (lastIndex < html.length) {
-    segments.push({ type: 'html', html: html.slice(lastIndex) });
-  }
-
-  return segments;
-}
-
 // Server-rendered: the text is in the initial HTML, which is the whole point
 // (crawlers read it). Only the tweets hydrate on the client.
 function HtmlBlock({ html }: { html: string }) {
@@ -59,9 +33,9 @@ function HtmlBlock({ html }: { html: string }) {
 
 export default function ArticleContent({ content, isDarkMode = true }: ArticleContentProps) {
   const segments = useMemo(() => parseSegments(content), [content]);
-  const hasTweets = segments.some(s => s.type === 'tweet');
+  const hasEmbeds = segments.some(s => s.type !== 'html');
 
-  if (!hasTweets) {
+  if (!hasEmbeds) {
     return (
       <article
         className={styles.articleContent}
@@ -75,6 +49,9 @@ export default function ArticleContent({ content, isDarkMode = true }: ArticleCo
       className={styles.articleContent}
     >
       {segments.map((segment, i) => {
+        if (segment.type === 'youtube') {
+          return <YouTubeEmbed key={`yt-${i}`} id={segment.id} />;
+        }
         if (segment.type === 'tweet') {
           return (
             <TweetErrorBoundary key={segment.id} fallback={null}>

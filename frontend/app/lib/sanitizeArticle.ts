@@ -9,14 +9,15 @@ import sanitizeHtml from 'sanitize-html';
 //
 // Rules mirror the former DOMPurify config: `style`, `link` and `script`
 // dropped with their content, inline `style` attributes dropped, tweet
-// placeholders (`data-tweet-id`) preserved for react-tweet.
+// placeholders (`data-tweet-id`) preserved for react-tweet, YouTube ones
+// (`data-youtube-id`) for the click-to-play facade.
 const ALLOWED_TAGS = [
   ...sanitizeHtml.defaults.allowedTags,
   'img', 'picture', 'video', 'audio', 'source', 'track',
   'del', 'ins', 'details', 'summary',
 ];
 
-const GLOBAL_ATTRS = ['class', 'id', 'title', 'lang', 'dir', 'width', 'height', 'align', 'data-tweet-id'];
+const GLOBAL_ATTRS = ['class', 'id', 'title', 'lang', 'dir', 'width', 'height', 'align', 'data-tweet-id', 'data-youtube-id'];
 
 export function sanitizeArticle(html: string | null | undefined): string {
   if (!html) return '';

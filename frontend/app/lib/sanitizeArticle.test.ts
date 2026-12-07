@@ -32,6 +32,18 @@ describe('sanitizeArticle', () => {
     expect(out).not.toContain('javascript:');
   });
 
+  it('keeps a figure with its width/alignment classes, caption and size hints', () => {
+    const html =
+      '<figure class="af af-w60 af-left"><img src="https://images.esportnews.fr/a.webp" alt="Un clavier" width="1200" height="800" loading="lazy" decoding="async">' +
+      '<figcaption>Crédit : Razer</figcaption></figure>';
+    expect(sanitizeArticle(html)).toBe(html.replace('async">', 'async" />'));
+  });
+
+  it('keeps the YouTube placeholder but only with its id, no frame', () => {
+    const out = sanitizeArticle('<div class="af-yt" data-youtube-id="dQw4w9WgXcQ"></div><iframe src="https://www.youtube.com/embed/x"></iframe>');
+    expect(out).toBe('<div class="af-yt" data-youtube-id="dQw4w9WgXcQ"></div>');
+  });
+
   it('returns an empty string for missing content', () => {
     expect(sanitizeArticle(null)).toBe('');
     expect(sanitizeArticle(undefined)).toBe('');
