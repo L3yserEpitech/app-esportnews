@@ -292,7 +292,7 @@ func TestPrepareAdSpotsSeedsThenImportsTheLegacyBannersOnce(t *testing.T) {
 
 	spots, err := m.loadAdSpots(ctx)
 	require.NoError(t, err)
-	require.Len(t, spots, 5)
+	require.Len(t, spots, 7)
 	type seed struct{ key, label, format, slot, placement string }
 	var got []seed
 	for _, s := range spots {
@@ -304,7 +304,9 @@ func TestPrepareAdSpotsSeedsThenImportsTheLegacyBannersOnce(t *testing.T) {
 		{"sidebar-2", "Colonne droite, position 2", "300x400", "2003405164", "Colonne droite (ordinateur)"},
 		{"sidebar-3", "Colonne droite, position 3", "300x400", "1783913314", "Colonne droite (ordinateur)"},
 		{"article-bottom", "Fin d'article", "728x90", "9690323498", "Page article, sous le contenu (ordinateur et mobile)"},
-		{"mobile-1", "Mobile, dans la page", "320x100", "9470831648", "Mobile : accueil, détail match, détail tournoi"},
+		{"mobile-1", "Mobile, dans la page", "320x100", "9470831648", "Mobile : accueil, détail match"},
+		{"tournament-banner", "Tournoi, entre le bracket et les matchs", "728x90", "7819606532", "Page tournoi, entre le bracket et les matchs (ordinateur). AdSense seulement sur les tournois de tier S et A"},
+		{"tournament-mobile", "Tournoi, mobile", "300x250", "4347265387", "Page tournoi, entre le bracket et les matchs (mobile). AdSense seulement sur les tournois de tier S et A"},
 	}, got)
 
 	assert.Equal(t, adModeCustom, spots[0].Mode)
@@ -457,7 +459,7 @@ func TestAdSpotEndpointsDriveTheSiteAndTheLegacyTable(t *testing.T) {
 	}
 
 	spots, header := public()
-	require.Len(t, spots, 5)
+	require.Len(t, spots, 7)
 	seededSlot := "4410076654"
 	assert.Equal(t, publicAdSpot{Mode: adModeAdsense, Format: "300x400", AdsenseSlot: &seededSlot}, spots["sidebar-1"])
 	assert.Equal(t, "public, max-age=30, stale-while-revalidate=30", header.Get("Cache-Control"))
@@ -538,7 +540,9 @@ func TestPublicAdSpotsIsOpenAndAnswersTheFiveSpots(t *testing.T) {
 		"sidebar-2": {"mode": "adsense", "format": "300x400", "adsense_slot": "2003405164", "creative": null},
 		"sidebar-3": {"mode": "adsense", "format": "300x400", "adsense_slot": "1783913314", "creative": null},
 		"article-bottom": {"mode": "adsense", "format": "728x90", "adsense_slot": "9690323498", "creative": null},
-		"mobile-1": {"mode": "adsense", "format": "320x100", "adsense_slot": "9470831648", "creative": null}
+		"mobile-1": {"mode": "adsense", "format": "320x100", "adsense_slot": "9470831648", "creative": null},
+		"tournament-banner": {"mode": "adsense", "format": "728x90", "adsense_slot": "7819606532", "creative": null},
+		"tournament-mobile": {"mode": "adsense", "format": "300x250", "adsense_slot": "4347265387", "creative": null}
 	}}`, rec.Body.String())
 
 	assert.Equal(t, http.StatusUnauthorized, call(e, http.MethodGet, "/api/bo/ads/spots", nil).Code)
@@ -640,8 +644,8 @@ func TestAdSpotCreateAndDelete(t *testing.T) {
 		Spots []adSpotView `json:"spots"`
 	}
 	require.NoError(t, json.Unmarshal(call(e, http.MethodGet, "/api/bo/ads/spots", nil).Body.Bytes(), &list))
-	require.Len(t, list.Spots, 6)
-	assert.Equal(t, "article-top", list.Spots[5].Key)
+	require.Len(t, list.Spots, 8)
+	assert.Equal(t, "article-top", list.Spots[7].Key)
 
 	for _, s := range seededAdSpots {
 		assert.Equal(t, http.StatusConflict, call(e, http.MethodDelete, "/api/bo/ads/spots/"+s.Key, nil).Code, "a spot of the site can't go: %s", s.Key)
@@ -651,7 +655,7 @@ func TestAdSpotCreateAndDelete(t *testing.T) {
 	var afterDelete publicAdSpots
 	require.NoError(t, json.Unmarshal(call(e, http.MethodGet, "/api/ad-spots", nil).Body.Bytes(), &afterDelete))
 	assert.NotContains(t, afterDelete.Spots, "article-top")
-	assert.Len(t, afterDelete.Spots, 5)
+	assert.Len(t, afterDelete.Spots, 7)
 	assert.Equal(t, []string{"emplacement créé (728x90)", "emplacement supprimé"}, auditDetails(t, m.db, "article-top"))
 }
 

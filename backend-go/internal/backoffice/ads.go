@@ -66,7 +66,9 @@ var seededAdSpots = []adSpot{
 	{Key: "sidebar-2", Label: "Colonne droite, position 2", Format: "300x400", AdsenseSlot: "2003405164", Placement: "Colonne droite (ordinateur)", Sort: 2},
 	{Key: "sidebar-3", Label: "Colonne droite, position 3", Format: "300x400", AdsenseSlot: "1783913314", Placement: "Colonne droite (ordinateur)", Sort: 3},
 	{Key: "article-bottom", Label: "Fin d'article", Format: "728x90", AdsenseSlot: "9690323498", Placement: "Page article, sous le contenu (ordinateur et mobile)", Sort: 4},
-	{Key: "mobile-1", Label: "Mobile, dans la page", Format: "320x100", AdsenseSlot: "9470831648", Placement: "Mobile : accueil, détail match, détail tournoi", Sort: 5},
+	{Key: "mobile-1", Label: "Mobile, dans la page", Format: "320x100", AdsenseSlot: "9470831648", Placement: "Mobile : accueil, détail match", Sort: 5},
+	{Key: "tournament-banner", Label: "Tournoi, entre le bracket et les matchs", Format: "728x90", AdsenseSlot: "7819606532", Placement: "Page tournoi, entre le bracket et les matchs (ordinateur). AdSense seulement sur les tournois de tier S et A", Sort: 6},
+	{Key: "tournament-mobile", Label: "Tournoi, mobile", Format: "300x250", AdsenseSlot: "4347265387", Placement: "Page tournoi, entre le bracket et les matchs (mobile). AdSense seulement sur les tournois de tier S et A", Sort: 7},
 }
 
 // The only spots the legacy `ads` table knows, by position.
