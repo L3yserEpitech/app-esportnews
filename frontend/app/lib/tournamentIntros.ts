@@ -57,6 +57,16 @@ export const INTROS: Record<string, TournamentIntro> = {
       "Les matchs sont diffusés sur la chaîne YouTube officielle de la Call of Duty League.",
     ],
   },
+  'rocketleague:174529': {
+    summary:
+      'RLCS Club Championship 2027 Kick-Off : 24 équipes, 300 000 $, Londres, 9-13 décembre. Format, calendrier et résultats du lancement de la saison Rocket League.',
+    paragraphs: [
+      "Le RLCS Club Championship 2027 Kick-Off lance la nouvelle saison de Rocket League. Organisé par Epic Games et BLAST au Copper Box Arena de Londres, du 9 au 13 décembre, il met en jeu 300 000 dollars et ouvre le Club Championship, le nouveau circuit par clubs annoncé en septembre par Psyonix et BLAST, doté de 2,5 millions de dollars sur la saison.",
+      "Le plateau passe de huit à 24 équipes. Vingt clubs invités du programme partenaire, dont Karmine Corp et Team Vitality, y retrouvent quatre qualifiés issus des Opens régionaux : Geekay Esports pour l'Europe, M80 pour l'Amérique du Nord, Team Vision pour le Moyen-Orient et l'Afrique du Nord, PCS Stride pour l'Amérique du Sud.",
+      "Le tournoi se joue en 3v3 et en double élimination. Les huit meilleures têtes de série entrent directement au deuxième tour du bracket supérieur, les seize autres démarrent au premier tour, et la grande finale se joue sans reset de bracket. Les deux premiers jours se déroulent à huis clos, le public est admis du 11 au 13 décembre. Les matchs sont diffusés sur la chaîne Twitch officielle de Rocket League.",
+      "Après Londres, les clubs enchaînent avec des ligues régionales en ligne, qui qualifient pour la Club Finale, une LAN à 16 équipes en 2027.",
+    ],
+  },
 };
 
 export function getTournamentIntroEntry(wiki: string | null | undefined, id: number | string | null | undefined): TournamentIntro | null {
