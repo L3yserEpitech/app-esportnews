@@ -16,6 +16,8 @@ interface AdSpotProps {
   // Where this instance is shown, when it differs from the placement's own rule
   // (a sidebar placement repeated in the page flow of a phone).
   viewportOverride?: 'desktop' | 'mobile' | 'all';
+  // AdSense on a page that isAdSensePath refuses, for the tournaments the page allows.
+  allowAdSense?: boolean;
 }
 
 function subscribeToDesktop(onChange: () => void) {
@@ -35,7 +37,7 @@ function useIsDesktop(): boolean | null {
 
 // One ad placement. The back-office decides what it shows through
 // GET /api/ad-spots: a custom banner, the AdSense unit, or nothing.
-export default function AdSpot({ id, legacyAds, className = '', viewportOverride }: AdSpotProps) {
+export default function AdSpot({ id, legacyAds, className = '', viewportOverride, allowAdSense = false }: AdSpotProps) {
   const isDesktop = useIsDesktop();
   const pathname = usePathname();
   const [remote, setRemote] = useState<RemoteAdSpots | null | undefined>(undefined);
@@ -57,7 +59,7 @@ export default function AdSpot({ id, legacyAds, className = '', viewportOverride
 
   const spot = resolveAdSpot(id, remote, legacyAds);
   if (spot.mode === 'off') return null;
-  if (spot.mode === 'adsense' && !isAdSensePath(pathname)) return null;
+  if (spot.mode === 'adsense' && !allowAdSense && !isAdSensePath(pathname)) return null;
 
   return (
     <div className={`ad-spot flex justify-center ${className}`} data-ad-spot={id}>

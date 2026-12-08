@@ -9,6 +9,7 @@ import { tournamentService } from '@/app/services/tournamentService';
 import { matchService } from '@/app/services/matchService';
 import { advertisementService } from '@/app/services/advertisementService';
 import AdSpot from '@/app/components/ads/AdSpot';
+import { isAdSenseTournamentTier } from '@/app/lib/adSpots';
 import { articleService } from '@/app/services/articleService';
 import { Trophy } from 'lucide-react';
 import AdColumn from '@/app/components/ads/AdColumn';
@@ -179,6 +180,7 @@ export default function TournamentDetailPageClient({ tournamentId, wiki, initial
 
 
   const [headerId, ...bodySections] = sections;
+  const adSenseAllowed = isAdSenseTournamentTier(tournament.tier);
 
   return (
     <div className="min-h-screen bg-[var(--color-bg-primary)]">
@@ -188,12 +190,17 @@ export default function TournamentDetailPageClient({ tournamentId, wiki, initial
       <main className="container mx-auto px-4 py-8">
         <div className="flex gap-8">
           <div className="flex-1 min-w-0 space-y-10">
-            {bodySections.map((id, index) => {
+            {bodySections.map((id) => {
               const Section = SECTION_COMPONENTS[id];
               return (
                 <Fragment key={id}>
                   <Section {...sectionProps} />
-                  {index === 0 && <AdSpot id="mobile-1" />}
+                  {id === 'bracket' && (
+                    <>
+                      <AdSpot id="tournament-banner" allowAdSense={adSenseAllowed} />
+                      <AdSpot id="tournament-mobile" allowAdSense={adSenseAllowed} />
+                    </>
+                  )}
                 </Fragment>
               );
             })}

@@ -3,7 +3,14 @@ import type { Advertisement } from '../types';
 export const ADSENSE_CLIENT = 'ca-pub-4019532498018851';
 export const ADSENSE_SCRIPT_SRC = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`;
 
-export type AdSpotKey = 'sidebar-1' | 'sidebar-2' | 'sidebar-3' | 'article-bottom' | 'mobile-1';
+export type AdSpotKey =
+  | 'sidebar-1'
+  | 'sidebar-2'
+  | 'sidebar-3'
+  | 'article-bottom'
+  | 'mobile-1'
+  | 'tournament-banner'
+  | 'tournament-mobile';
 
 export interface AdSpotDefinition {
   // The AdSense unit served when the back-office has not set another one.
@@ -25,7 +32,17 @@ export const AD_SPOTS: Record<AdSpotKey, AdSpotDefinition> = {
   'sidebar-3': { adsenseSlot: '1783913314', adsenseSize: { width: 300, height: 250 }, customFormat: '300x400', viewport: 'desktop' },
   'article-bottom': { adsenseSlot: '9690323498', adsenseSize: null, customFormat: '728x90', viewport: 'all' },
   'mobile-1': { adsenseSlot: '9470831648', adsenseSize: null, customFormat: '320x100', viewport: 'mobile' },
+  'tournament-banner': { adsenseSlot: '7819606532', adsenseSize: null, customFormat: '728x90', viewport: 'desktop' },
+  'tournament-mobile': { adsenseSlot: '4347265387', adsenseSize: null, customFormat: '300x250', viewport: 'mobile' },
 };
+
+// Tournament pages are built from Liquipedia data, so AdSense stays off them
+// (see isAdSensePath), except the big tournaments (tier S and A), whose page
+// carries the editorial presentation, the bracket and the related news.
+export function isAdSenseTournamentTier(tier: string | null | undefined): boolean {
+  const value = (tier ?? '').trim().toLowerCase();
+  return value === 's' || value === 'a';
+}
 
 // AdSense only runs where the page is written content: the home page, the
 // articles and news lists, the articles and the game pages. Match, tournament,

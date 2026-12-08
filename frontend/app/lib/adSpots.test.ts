@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AD_SPOTS, isAdSensePath, parseFormat, resolveAdSpot, type RemoteAdSpots } from './adSpots';
+import { AD_SPOTS, isAdSensePath, isAdSenseTournamentTier, parseFormat, resolveAdSpot, type RemoteAdSpots } from './adSpots';
 import type { Advertisement } from '../types';
 
 const legacy = (position: number, overrides: Partial<Advertisement> = {}): Advertisement => ({
@@ -129,5 +129,21 @@ describe('isAdSensePath', () => {
     for (const path of ['/match', '/cs/match/a-vs-b-X1', '/cs/tournois/un-tournoi-1', '/tournois/1', '/cs/equipe/vitality', '/cs/joueur/zywoo', '/admin', '/auth/login', null, undefined]) {
       expect(isAdSensePath(path)).toBe(false);
     }
+  });
+});
+
+describe('isAdSenseTournamentTier', () => {
+  it('allows the big tournaments only', () => {
+    for (const tier of ['s', 'S', 'a', ' A ']) expect(isAdSenseTournamentTier(tier)).toBe(true);
+    for (const tier of ['b', 'c', 'd', '', null, undefined]) expect(isAdSenseTournamentTier(tier)).toBe(false);
+  });
+});
+
+describe('tournament spots', () => {
+  it('fall back on their own AdSense units', () => {
+    expect(resolveAdSpot('tournament-banner', {}, [])).toEqual({ mode: 'adsense', slot: '7819606532', size: null });
+    expect(resolveAdSpot('tournament-mobile', {}, [])).toEqual({ mode: 'adsense', slot: '4347265387', size: null });
+    expect(AD_SPOTS['tournament-banner'].viewport).toBe('desktop');
+    expect(AD_SPOTS['tournament-mobile'].viewport).toBe('mobile');
   });
 });
