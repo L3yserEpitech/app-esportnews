@@ -99,3 +99,21 @@ export function buildHomeSections(input: HomeSectionsInput, now: Date = new Date
     fil,
   };
 }
+
+// Home d'un jeu : une seule liste d'articles du jeu, répartie par catégorie
+// (les rubriques de la home principale viennent de requêtes séparées).
+export function buildHomeSectionsFromLatest(latest: NewsItem[], now: Date = new Date()): HomeSections {
+  const only = (category: string) => latest.filter((a) => a.category === category);
+  return buildHomeSections(
+    {
+      latest,
+      portrait: only('Portrait'),
+      interview: only('Interview'),
+      analyse: only('Analyse'),
+      enquete: only('Enquête'),
+      test: only('Test produit'),
+      gaming: only('Gaming'),
+    },
+    now,
+  );
+}

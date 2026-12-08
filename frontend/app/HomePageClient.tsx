@@ -16,7 +16,7 @@ import { advertisementService } from './services/advertisementService';
 import { articleService } from './services/articleService';
 import { useGame } from './contexts/GameContext';
 import HomeEditorial from './components/home/HomeEditorial';
-import type { HomeSections } from './lib/homeSections';
+import { buildHomeSectionsFromLatest, type HomeSections } from './lib/homeSections';
 
 const formatDateToYYYYMMDD = (date: Date): string => {
   const year = date.getFullYear();
@@ -64,6 +64,7 @@ export default function HomePageClient({ initialArticles, editorial }: HomePageC
   const [bestMatches, setBestMatches] = useState<LiveMatch[]>([]);
   const [featuredNews, setFeaturedNews] = useState<NewsItem | null>(initialArticles?.[0] ?? null);
   const [newsList, setNewsList] = useState<NewsItem[]>(initialArticles?.slice(1, 7) ?? []);
+  const [gameSections, setGameSections] = useState<HomeSections | null>(null);
   const [ads, setAds] = useState<Advertisement[]>([]);
   const [isLoadingMatches, setIsLoadingMatches] = useState(true);
   const [isLoadingAds, setIsLoadingAds] = useState(true);
@@ -136,7 +137,7 @@ export default function HomePageClient({ initialArticles, editorial }: HomePageC
   const activeGameId = activeGameData ? String(activeGameData.id) : undefined;
   const isWaitingForSelection = !isSelectionRestored || (selectedGame !== null && isLoadingGames);
 
-  // 7 most recent articles of the selection: 1 featured + 6 in the grid.
+  // Sans jeu : 7 derniers articles (1 à la une + 6). Avec un jeu : 60, pour bâtir la même home éditoriale.
   useEffect(() => {
     if (isWaitingForSelection) return;
     if (!activeGameId && initialArticles?.length && !leftInitialRef.current) return;
@@ -145,11 +146,12 @@ export default function HomePageClient({ initialArticles, editorial }: HomePageC
     let stale = false;
     setIsLoadingNews(true);
     articleService
-      .getAllArticles({ limit: 7, gameId: activeGameId })
+      .getAllArticles({ limit: activeGameId ? 60 : 7, gameId: activeGameId })
       .then((articles) => {
         if (stale) return;
         setFeaturedNews(articles[0] ?? null);
         setNewsList(articles.slice(1, 7));
+        setGameSections(activeGameId && articles.length > 0 ? buildHomeSectionsFromLatest(articles) : null);
       })
       .finally(() => {
         if (!stale) setIsLoadingNews(false);
@@ -172,6 +174,8 @@ export default function HomePageClient({ initialArticles, editorial }: HomePageC
   }, [selectedGame, loadGameData]);
 
   // Mémorisation des données pour éviter les re-rendus inutiles
+  // Home éditoriale, avec ou sans jeu ; l'ancien bloc ne sert que le temps du chargement ou si le jeu n'a aucun article.
+  const homeSections = activeGameId ? (isLoadingNews ? null : gameSections) : editorial;
   const memoizedBestMatches = useMemo(() => bestMatches, [bestMatches]);
   const memoizedAds = useMemo(() => ads, [ads]);
   const memoizedFeaturedNews = useMemo(() => featuredNews, [featuredNews]);
@@ -229,9 +233,9 @@ export default function HomePageClient({ initialArticles, editorial }: HomePageC
               </section>
             )}
 
-            {editorial && !activeGameId ? (
+            {homeSections ? (
               <HomeEditorial
-                sections={editorial}
+                sections={homeSections}
                 labels={{
                   news: t('pages.home.news.title'),
                   seeAll: t('pages.home.news.view_all_button'),
@@ -249,7 +253,7 @@ export default function HomePageClient({ initialArticles, editorial }: HomePageC
               />
             ) : (
               <>
-                {/* Section News (jeu sélectionné) */}
+                {/* Jeu sélectionné sans article, ou chargement en cours */}
                 <NewsSection
                   featuredNews={memoizedFeaturedNews}
                   newsList={memoizedNewsList}

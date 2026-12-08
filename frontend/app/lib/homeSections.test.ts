@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { NewsItem } from '../types';
-import { buildHomeSections } from './homeSections';
+import { buildHomeSections, buildHomeSectionsFromLatest } from './homeSections';
 
 const NOW = new Date('2026-12-02T18:00:00Z');
 
@@ -66,5 +66,22 @@ describe('buildHomeSections', () => {
     const day1 = buildHomeSections(both, NOW).rubric?.kind;
     const day2 = buildHomeSections(both, new Date(NOW.getTime() + 86_400_000)).rubric?.kind;
     expect(day1).not.toBe(day2);
+  });
+});
+
+describe('buildHomeSectionsFromLatest', () => {
+  it('répartit les articles d\'un jeu par catégorie, et reste valide avec très peu d\'articles', () => {
+    const list = [
+      article(1),
+      article(2, { category: 'Portrait' }),
+      article(3, { category: 'Analyse' }),
+      article(4),
+    ];
+    const s = buildHomeSectionsFromLatest(list, NOW);
+    expect(s.top.map((a) => a.id)).toEqual([1, 2, 3, 4]);
+    expect(s.portraits.map((a) => a.id)).toEqual([2]);
+    expect(s.analyses.map((a) => a.id)).toEqual([3]);
+    expect(s.rubric).toBeNull();
+    expect(s.recent).toEqual([]);
   });
 });
