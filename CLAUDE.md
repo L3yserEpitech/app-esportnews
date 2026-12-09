@@ -976,6 +976,13 @@ Les images Liquipedia passent par le **proxy backend** (`/api/proxy/image`) pour
 * **Pages légales** : politique de confidentialité (§4 et §9), CGU (art. 8) et `/legal/cookies` décrivent AdSense et le consentement. À tenir à jour si une autre régie arrive.
 * **Tester** : Dia et Arc bloquent `adsbygoogle.js` (`ERR_BLOCKED_BY_CONTENT_BLOCKER`), et la prod n'accepte que l'origine `localhost:3000`. Passer par Chrome sans extension (Playwright Python, `channel='chrome'`) et un petit proxy local qui relaie l'API de prod avec les en-têtes CORS. En local et avant approbation, un bloc revient toujours `unfilled`.
 
+### Pages Actualités et Articles (2026-12-09)
+* **/news** : 24 actus par page (`NEWS_PER_PAGE`, `lib/newsLayout.ts`), une seule requête par page. La une (« À la une » + 4 articles à côté) n'existe qu'en page 1, le reste est une mise en page variée (`components/news/NewsBlocks.tsx`, styles `nb-*` dans `newsBlocks.css`). Colonne de droite : bannières fixes (`AdColumn sticky={false}`, elles ne suivent plus le défilement) puis « Tournois en cours » (tier S puis A, un par jeu, 4 max, fin sous 60 jours) et « Matchs en direct » (commencés pour de vrai, triés par tier, 3 max, bloc masqué s'il n'y en a aucun), lus côté serveur (`lib/serverSidebar.ts`, `lib/newsSidebar.ts`, testés). La recherche ⌘K et le filtre par jeu sont conservés.
+* **/articles** : une + grille de 3, 24 par page, pastilles de catégories avec compteurs (`articles/categories.ts`) ; une catégorie à 0 article (Guide) n'est pas affichée. Filtre de catégorie côté client, sans filtre de jeu.
+* **SEO** : `?page=N` a son titre (« Actualités esport, page N »), son canonical, des liens numérotés dans le HTML, et un vrai 404 au-delà de la dernière page.
+* **Temps relatif** : les actus du jour affichent « il y a 5 min / 2 h » (`RelativeDate`, `lib/relativeTime.ts`, fuseau Europe/Paris, minuteur côté client après hydratation), sinon la date courte. Les pages /articles gardent la date.
+* **Aperçus Vercel** : les builds de preview échouent sur `/profile` (variables Supabase absentes de l'environnement Preview), sans rapport avec le code ; seul un déploiement `main` passe.
+
 ### Sécurité des pages
 * **JSON-LD** : `StructuredData` échappe `<` en `\u003c`. Les noms de tournois, d'équipes et de joueurs viennent d'un wiki éditable par tous, et les tokens sont dans `localStorage` : un `</script>` non échappé vaudrait vol de session. Passer par ce composant pour tout JSON-LD.
 * **Formulaires d'authentification** (`auth/login`, `register`, `forgot-password`) : `method="post"` et bouton désactivé tant que `useHydrated()` est faux. Sans ça, un envoi avant l'hydratation est un GET natif : mot de passe dans l'URL, l'historique, les logs de l'hébergeur et `page_views`.
