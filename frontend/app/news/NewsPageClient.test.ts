@@ -9,12 +9,23 @@ import { advertisementService } from '../services/advertisementService';
 import NewsPage from './NewsPageClient';
 
 vi.mock('../components/ads/AdColumn', () => ({ default: () => null }));
+vi.mock('../components/news/newsBlocks.css', () => ({}));
+vi.mock('../components/news/NewsSidebarEvents', () => ({ default: () => null }));
 vi.mock('../components/article/ArticleCard', () => ({
   default: ({ article }: { article: { title: string } }) => createElement('article', null, article.title),
 }));
-vi.mock('../components/article/FeaturedArticleCard', () => ({
-  default: ({ article }: { article: { title: string } }) =>
-    createElement('section', { 'data-testid': 'featured' }, article.title),
+// La mise en page a ses propres tests (lib/newsLayout) : ici, la une de la page 1 et le reste.
+vi.mock('../components/news/NewsBlocks', () => ({
+  default: ({ articles, page }: { articles: { id: string; title: string }[]; page: number }) =>
+    createElement(
+      'div',
+      null,
+      articles.map((a, i) =>
+        page === 1 && i === 0
+          ? createElement('section', { key: a.id, 'data-testid': 'featured' }, a.title)
+          : createElement('article', { key: a.id }, a.title),
+      ),
+    ),
 }));
 vi.mock('@/components/ui/dialog', () => ({
   Dialog: ({ open, children }: { open: boolean; children: ReactNode }) =>
@@ -122,15 +133,18 @@ const featured = () => screen.queryByTestId('featured')?.textContent ?? null;
 const grid = () => screen.queryAllByRole('article').map((el) => el.textContent);
 const pageLabel = () => screen.queryByText(/^Page \d+ sur \d+$/)?.textContent ?? null;
 const shown = (text: string) => screen.queryByText(text) !== null;
-const lastGridRequest = () => articleRequests.filter((r) => r.limit === '9').at(-1);
-const pair = (game?: string, offset = '1') => [
-  { limit: '1', category: 'Actus', ...(game && { game_id: game }) },
-  { limit: '9', offset, category: 'Actus', ...(game && { game_id: game }) },
-];
+const lastGridRequest = () => articleRequests.at(-1);
+// Une seule requête par page de 24 : la une de la page 1 en est le premier article.
+const req = (game?: string, offset?: string) => ({
+  limit: '24',
+  ...(offset && { offset }),
+  category: 'Actus',
+  ...(game && { game_id: game }),
+});
 const pillRemove = (game: string) => button(`Retirer le filtre ${game}`);
 
 beforeEach(() => {
-  corpus = { all: 50, '3': 23, '5': 3, '7': 0 };
+  corpus = { all: 60, '3': 50, '5': 3, '7': 0 };
   isDown = () => false;
   held = null;
   gamesGate = null;
@@ -156,16 +170,18 @@ describe('chargement et filtre', () => {
   it('sans jeu : la une, la grille et la pagination couvrent toutes les actus', async () => {
     await mount();
 
-    expect(articleRequests).toEqual(pair());
+    expect(articleRequests).toEqual([req()]);
     expect(featured()).toBe('all-1');
-    expect(grid()).toEqual(['all-2', 'all-3', 'all-4', 'all-5', 'all-6', 'all-7', 'all-8', 'all-9', 'all-10']);
-    expect(pageLabel()).toBe('Page 1 sur 6');
+    expect(grid()).toHaveLength(23);
+    expect(grid()[0]).toBe('all-2');
+    expect(grid().at(-1)).toBe('all-24');
+    expect(pageLabel()).toBe('Page 1 sur 3');
   });
 
   it('un jeu : la une, la grille et la pagination le suivent', async () => {
     await mount('3');
 
-    expect(articleRequests).toEqual(pair('3'));
+    expect(articleRequests).toEqual([req('3')]);
     expect(featured()).toBe('3-1');
     expect(grid()[0]).toBe('3-2');
     expect(pageLabel()).toBe('Page 1 sur 3');
@@ -186,14 +202,14 @@ describe('attente de la sélection', () => {
     await loaded();
 
     expect(featured()).toBe('all-1');
-    expect(articleRequests).toEqual(pair());
+    expect(articleRequests).toEqual([req()]);
 
     releaseGames();
     await gameButton('LoL');
-    expect(articleRequests).toEqual(pair());
+    expect(articleRequests).toEqual([req()]);
   });
 
-  it('une sélection enregistrée attend sa validation, puis envoie une seule paire', async () => {
+  it('une sélection enregistrée attend sa validation, puis envoie une seule requête', async () => {
     const releaseGames = holdGames();
     renderPage('3');
 
@@ -202,14 +218,14 @@ describe('attente de la sélection', () => {
 
     releaseGames();
     await loaded();
-    expect(articleRequests).toEqual(pair('3'));
+    expect(articleRequests).toEqual([req('3')]);
     expect(featured()).toBe('3-1');
   });
 
   it.each(['999', 'abc', 'null'])('%s, absent de la liste des jeux, ne vide pas la page', async (saved) => {
     await mount(saved);
 
-    expect(articleRequests).toEqual(pair());
+    expect(articleRequests).toEqual([req()]);
     expect(featured()).toBe('all-1');
     expect(screen.queryByRole('button', { name: /^Retirer le filtre/ })).toBeNull();
   });
@@ -219,8 +235,8 @@ describe('attente de la sélection', () => {
     renderPage('3');
     await loaded();
 
-    expect(articleRequests).toEqual(pair());
-    expect(pageLabel()).toBe('Page 1 sur 6');
+    expect(articleRequests).toEqual([req()]);
+    expect(pageLabel()).toBe('Page 1 sur 3');
     expect(screen.queryByRole('button', { name: /^Retirer le filtre/ })).toBeNull();
   });
 });
@@ -234,7 +250,7 @@ describe('retour à la page 1', () => {
 
     await clickGame('LoL');
 
-    expect(articleRequests).toEqual(pair('3'));
+    expect(articleRequests).toEqual([req('3')]);
     expect(pageLabel()).toBe('Page 1 sur 3');
   });
 
@@ -246,7 +262,7 @@ describe('retour à la page 1', () => {
     await clickGame('RL');
     await clickGame('LoL');
 
-    expect(lastGridRequest()).toMatchObject({ offset: '1', game_id: '3' });
+    expect(lastGridRequest()).toEqual(req('3'));
     expect(pageLabel()).toBe('Page 1 sur 3');
   });
 
@@ -258,8 +274,8 @@ describe('retour à la page 1', () => {
     await clickGame('LoL');
     await clickGame('LoL');
 
-    expect(lastGridRequest()).toEqual(pair()[1]);
-    expect(pageLabel()).toBe('Page 1 sur 6');
+    expect(lastGridRequest()).toEqual(req());
+    expect(pageLabel()).toBe('Page 1 sur 3');
   });
 });
 
@@ -275,7 +291,7 @@ describe('réponses périmées', () => {
     fireEvent.click(await gameButton('LoL'));
     fireEvent.click(await gameButton('RL'));
     const pending = held;
-    expect(pending).toHaveLength(4);
+    expect(pending).toHaveLength(2);
     expect(shown(LOADER)).toBe(true);
 
     pending.filter((r) => r.game === '5').forEach((r) => r.open());
@@ -294,9 +310,9 @@ describe('pagination', () => {
   it.each([
     [0, null, 0],
     [1, null, 0],
-    [10, null, 9],
-    [11, 'Page 1 sur 2', 9],
-    [20, 'Page 1 sur 3', 9],
+    [24, null, 23],
+    [25, 'Page 1 sur 2', 23],
+    [49, 'Page 1 sur 3', 23],
   ])('avec %i articles : pagination %s', async (total, label, gridSize) => {
     corpus['3'] = total;
     await mount('3');
@@ -307,18 +323,18 @@ describe('pagination', () => {
   });
 
   it('ne déborde pas aux extrémités', async () => {
-    corpus['3'] = 11;
+    corpus['3'] = 25;
     await mount('3');
     expect(button(/Précédent/)!.disabled).toBe(true);
     expect(button(/Suivant/)!.disabled).toBe(false);
 
     await next();
     expect(pageLabel()).toBe('Page 2 sur 2');
-    expect(grid()).toEqual(['3-11']);
+    expect(grid()).toEqual(['3-25']);
     expect(button(/Suivant/)!.disabled).toBe(true);
 
     await previous();
-    expect(lastGridRequest()!.offset).toBe('1');
+    expect(lastGridRequest()).toEqual(req('3'));
   });
 
   it('remonte vers la grille au changement de page', async () => {
@@ -332,18 +348,18 @@ describe('pagination', () => {
     await mount('3');
     await next();
 
-    corpus['3'] = 8;
+    corpus['3'] = 24;
     await next();
 
     expect(grid()).toEqual([]);
-    expect(featured()).toBe('3-1');
+    expect(featured()).toBeNull();
     expect(pageLabel()).toBe('Page 3 sur 3');
     expect(button(/Suivant/)!.disabled).toBe(true);
 
     await previous();
     expect(pageLabel()).toBe('Page 2 sur 2');
     await previous();
-    expect(grid()).toHaveLength(7);
+    expect(grid()).toHaveLength(23);
     expect(pageLabel()).toBeNull();
   });
 });
@@ -383,7 +399,7 @@ describe('pastille du filtre (mobile)', () => {
     await click('Retirer le filtre Rocket League');
 
     expect(pillRemove('Rocket League')).toBeNull();
-    expect(lastGridRequest()).toEqual(pair()[1]);
+    expect(lastGridRequest()).toEqual(req());
   });
 
   it('reste visible pendant le chargement, sur un jeu vide et en panne', async () => {
@@ -418,7 +434,7 @@ describe('panne du backend', () => {
     expect(scrollIntoView).not.toHaveBeenCalled();
   });
 
-  it('« Réessayer » remet le chargeur, relance la une et la grille, puis rétablit la page', async () => {
+  it('« Réessayer » remet le chargeur, relance la requête, puis rétablit la page', async () => {
     isDown = () => true;
     await mount();
     articleRequests = [];
@@ -427,14 +443,14 @@ describe('panne du backend', () => {
     fireEvent.click(button(NEWS.retry)!);
     expect(shown(LOADER)).toBe(true);
     expect(shown(NEWS.load_error)).toBe(false);
-    expect(articleRequests).toEqual(pair());
+    expect(articleRequests).toEqual([req()]);
 
     isDown = () => false;
     held.forEach((r) => r.open());
     await loaded();
     expect(button(NEWS.retry)).toBeNull();
     expect(featured()).toBe('all-1');
-    expect(pageLabel()).toBe('Page 1 sur 6');
+    expect(pageLabel()).toBe('Page 1 sur 3');
   });
 
   it('changer de jeu efface une erreur précédente', async () => {
@@ -460,7 +476,7 @@ describe('panne du backend', () => {
 
   it('une panne de la grille seule en page 2 : message à l\'écran, « Précédent », et « Réessayer » sert la page 2', async () => {
     await mount('3');
-    isDown = (_game, offset) => offset === 10;
+    isDown = (_game, offset) => offset === 24;
     await next();
 
     expect(shown(NEWS.load_error)).toBe(true);
@@ -471,9 +487,9 @@ describe('panne du backend', () => {
 
     isDown = () => false;
     await click(NEWS.retry);
-    expect(lastGridRequest()).toMatchObject({ offset: '10', game_id: '3' });
+    expect(lastGridRequest()).toMatchObject({ offset: '24', game_id: '3' });
     expect(pageLabel()).toBe('Page 2 sur 3');
-    expect(grid()[0]).toBe('3-11');
+    expect(grid()[0]).toBe('3-25');
   });
 });
 
