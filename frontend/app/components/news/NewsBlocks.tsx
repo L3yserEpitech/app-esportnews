@@ -37,7 +37,7 @@ function Meta({ article }: { article: NewsItem }) {
 export function Hero({ block, names }: { block: Extract<NewsBlock, { kind: 'hero' }>; names?: Record<number, string> }) {
   const { hero, side } = block;
   return (
-    <div className="nb-top">
+    <div className={side.length > 0 ? 'nb-top' : 'nb-top nb-top-solo'}>
       <Link href={articleHref(hero)} prefetch={false} className="nb-hero" aria-label={hero.title}>
         <Cover src={hero.featuredImage} alt="" sizes="(max-width: 1024px) 100vw, 55vw" priority />
         <div className="nb-g">
