@@ -6,7 +6,11 @@ import { Search, X, Newspaper } from 'lucide-react';
 import ContentLoader from '../components/ui/ContentLoader';
 import AdColumn from '../components/ads/AdColumn';
 import ArticleCard from '../components/article/ArticleCard';
-import FeaturedArticleCard from '../components/article/FeaturedArticleCard';
+import NewsBlocks from '../components/news/NewsBlocks';
+import NewsSidebarEvents from '../components/news/NewsSidebarEvents';
+import type { SidebarEvents } from '../lib/newsSidebar';
+import { NEWS_PER_PAGE } from '../lib/newsLayout';
+import '../components/news/newsBlocks.css';
 import GameSelector from '../components/games/GameSelector';
 import { useGame } from '../contexts/GameContext';
 import { NewsItem, Advertisement } from '../types';
@@ -19,22 +23,20 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 
-const ARTICLES_PER_PAGE = 9;
+const ARTICLES_PER_PAGE = NEWS_PER_PAGE;
 const NEWS_CATEGORY = 'Actus';
 
 interface NewsInitialData {
-  featured: NewsItem | null;
   articles: NewsItem[];
   total: number;
   page: number;
 }
 
 // initialData : première page lue côté serveur (sans filtre de jeu), présente dans le HTML initial.
-export default function NewsPage({ initialData }: { initialData?: NewsInitialData }) {
+export default function NewsPage({ initialData, events }: { initialData?: NewsInitialData; events?: SidebarEvents }) {
   const t = useTranslations();
   const { games, selectedGame, setSelectedGame, isSelectionRestored, isLoadingGames, getSelectedGameData } = useGame();
   const [articles, setArticles] = useState<NewsItem[]>(initialData?.articles ?? []);
-  const [featuredArticle, setFeaturedArticle] = useState<NewsItem | null>(initialData?.featured ?? null);
   const [totalArticles, setTotalArticles] = useState(initialData?.total ?? 0);
   const [ads, setAds] = useState<Advertisement[]>([]);
   const [isLoadingArticles, setIsLoadingArticles] = useState(!initialData);
@@ -67,7 +69,7 @@ export default function NewsPage({ initialData }: { initialData?: NewsInitialDat
 
   const leftInitialRef = useRef(false);
 
-  // Featured = most recent article of the selection; the grid starts right after it.
+  // Page 1 opens on the most recent article of the selection (the hero); later pages have none.
   useEffect(() => {
     if (isWaitingForSelection) return;
     // Sans filtre de jeu, la page lue par le serveur fait foi tant qu'on n'en est pas sorti.
@@ -78,18 +80,15 @@ export default function NewsPage({ initialData }: { initialData?: NewsInitialDat
     setIsLoadingArticles(true);
     setLoadFailed(false);
 
-    Promise.all([
-      articleService.getArticlesPage({ limit: 1, category: NEWS_CATEGORY, gameId: activeGameId }),
-      articleService.getArticlesPage({
+    articleService
+      .getArticlesPage({
         limit: ARTICLES_PER_PAGE,
-        offset: 1 + (currentPage - 1) * ARTICLES_PER_PAGE,
+        offset: (currentPage - 1) * ARTICLES_PER_PAGE,
         category: NEWS_CATEGORY,
         gameId: activeGameId,
-      }),
-    ])
-      .then(([featured, page]) => {
+      })
+      .then((page) => {
         if (stale) return;
-        setFeaturedArticle(featured.articles[0] ?? null);
         setArticles(page.articles);
         setTotalArticles(page.total);
         setIsLoadingArticles(false);
@@ -158,8 +157,8 @@ export default function NewsPage({ initialData }: { initialData?: NewsInitialDat
     [searchQuery, searchHits, articles],
   );
 
-  // Calculate total pages based on total articles (excluding featured)
-  const totalPages = Math.ceil(Math.max(0, totalArticles - 1) / ARTICLES_PER_PAGE);
+  const totalPages = Math.ceil(totalArticles / ARTICLES_PER_PAGE);
+  const gameNames = useMemo(() => Object.fromEntries(games.map((g) => [g.id, g.full_name])), [games]);
 
   // Ref pour la section des articles
   const articlesSectionRef = useRef<HTMLDivElement>(null);
@@ -190,20 +189,25 @@ export default function NewsPage({ initialData }: { initialData?: NewsInitialDat
         <div className="flex gap-8">
           {/* News content */}
           <div className="flex-1 min-w-0">
-            <h1 className="text-2xl md:text-3xl font-bold text-text-primary mt-3 mb-6">{t('pages_detail.news.h1')}</h1>
+            <div className="flex flex-wrap items-center justify-between gap-3 mt-3 mb-6">
+              <h1 className="nb-h" style={{ margin: 0 }}>{t('pages_detail.news.h1')}</h1>
 
-            {/* Barre de recherche : toujours là, un jeu sans actu ne doit pas la retirer */}
-            <div className="mb-12 mt-3">
-              <button
-                onClick={() => setIsSearchModalOpen(true)}
-                className="w-full max-w-md flex items-center justify-center gap-3 px-4 py-3 bg-bg-secondary/50 border border-border-primary/50 rounded-xl text-left text-text-secondary hover:border-border-primary hover:bg-bg-secondary transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-accent/50"
-              >
-                <Search className="w-5 h-5 text-text-muted flex-shrink-0" />
-                <span className="text-sm">{t('pages_detail.articles.search.placeholder_news')}</span>
-                <kbd className="ml-auto hidden sm:inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold text-text-muted bg-bg-tertiary border border-border-primary/50 rounded">
-                  <span className="text-xs">⌘</span>K
-                </kbd>
-              </button>
+              <div className="flex items-center gap-4">
+                {!isLoadingArticles && !loadFailed && totalArticles > 0 && (
+                  <span className="hidden sm:inline text-sm text-text-muted">{totalArticles} actus</span>
+                )}
+                {/* Barre de recherche : toujours là, un jeu sans actu ne doit pas la retirer */}
+                <button
+                  onClick={() => setIsSearchModalOpen(true)}
+                  className="flex items-center gap-3 px-4 py-2.5 bg-bg-secondary/50 border border-border-primary/50 rounded-xl text-left text-text-secondary hover:border-border-primary hover:bg-bg-secondary transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-accent/50"
+                >
+                  <Search className="w-5 h-5 text-text-muted flex-shrink-0" />
+                  <span className="text-sm">{t('pages_detail.articles.search.placeholder_news')}</span>
+                  <kbd className="ml-4 hidden sm:inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold text-text-muted bg-bg-tertiary border border-border-primary/50 rounded">
+                    <span className="text-xs">⌘</span>K
+                  </kbd>
+                </button>
+              </div>
             </div>
 
             {/* Le sélecteur de jeux est masqué sur mobile : le filtre doit rester visible */}
@@ -236,7 +240,7 @@ export default function NewsPage({ initialData }: { initialData?: NewsInitialDat
                   {t('pages_detail.news.retry')}
                 </button>
               </div>
-            ) : !featuredArticle && articles.length === 0 ? (
+            ) : articles.length === 0 && currentPage > 1 ? null : articles.length === 0 ? (
               <div className="text-center py-12">
                 {activeGameData ? (
                   <>
@@ -263,90 +267,73 @@ export default function NewsPage({ initialData }: { initialData?: NewsInitialDat
                 )}
               </div>
             ) : (
-              <div className="space-y-12">
-                {/* Featured article (most recent) */}
-                {featuredArticle && (
-                  <FeaturedArticleCard
-                    article={featuredArticle}
-                  />
-                )}
-
-                {/* News articles section */}
-                {articles.length > 0 && (
-                  <div ref={articlesSectionRef} className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-                    {articles.map((article) => (
-                      <ArticleCard
-                        key={article.id}
-                        article={article}
-                      />
-                    ))}
-                  </div>
-                )}
+              <div ref={articlesSectionRef}>
+                <NewsBlocks articles={articles} page={currentPage} gameNames={gameNames} />
               </div>
             )}
 
             {/* Pagination : une page vidée entre deux clics (currentPage > 1) garde son retour */}
             {!isLoadingArticles && (totalPages > 1 || currentPage > 1) && (
-              <div className="mt-12 flex items-center justify-center gap-4">
-                <button
-                  onClick={() => goToPage(currentPage - 1)}
-                  disabled={currentPage === 1}
-                  className="px-6 py-2 bg-bg-secondary hover:bg-bg-tertiary disabled:opacity-50 disabled:cursor-not-allowed text-text-primary rounded-lg font-medium transition-colors border border-border-primary"
-                >
-                  ← Précédent
-                </button>
+              <nav aria-label="Pages d'actualités" className="mt-10 flex flex-col items-center gap-3">
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <button
+                    onClick={() => goToPage(currentPage - 1)}
+                    disabled={currentPage === 1}
+                    aria-label="Précédent"
+                    className="min-w-9 px-3 py-1.5 text-center rounded-lg text-sm font-medium border bg-bg-secondary text-text-primary border-border-primary hover:bg-bg-tertiary disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  >
+                    ←
+                  </button>
 
-                <span className="text-text-secondary font-medium">
+                  {/* Liens numérotés /news?page=N : sans filtre de jeu, ils donnent aux robots un chemin
+                      vers les articles plus anciens ; un clic simple reste dans la page. */}
+                  {!activeGameData &&
+                    Array.from({ length: totalPages }, (_, i) => i + 1)
+                      .filter((n) => n === 1 || n === totalPages || Math.abs(n - currentPage) <= 2)
+                      .map((n, i, all) => (
+                        <span key={n} className="flex items-center gap-2">
+                          {i > 0 && n - all[i - 1] > 1 && <span className="text-text-muted">…</span>}
+                          <a
+                            href={n === 1 ? '/news' : `/news?page=${n}`}
+                            aria-current={n === currentPage ? 'page' : undefined}
+                            onClick={(e) => {
+                              if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                              e.preventDefault();
+                              goToPage(n);
+                            }}
+                            className={`min-w-9 px-3 py-1.5 text-center rounded-lg text-sm font-medium border transition-colors ${
+                              n === currentPage
+                                ? 'bg-accent text-text-inverse border-accent'
+                                : 'bg-bg-secondary text-text-primary border-border-primary hover:bg-bg-tertiary'
+                            }`}
+                          >
+                            {n}
+                          </a>
+                        </span>
+                      ))}
+
+                  <button
+                    onClick={() => goToPage(currentPage + 1)}
+                    disabled={currentPage >= totalPages}
+                    aria-label="Suivant"
+                    className="min-w-9 px-3 py-1.5 text-center rounded-lg text-sm font-medium border bg-bg-secondary text-text-primary border-border-primary hover:bg-bg-tertiary disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  >
+                    →
+                  </button>
+                </div>
+
+                <span className="text-xs text-text-muted">
                   Page {currentPage} sur {Math.max(currentPage, totalPages)}
                 </span>
-
-                <button
-                  onClick={() => goToPage(currentPage + 1)}
-                  disabled={currentPage >= totalPages}
-                  className="px-6 py-2 bg-accent hover:bg-accent/80 disabled:opacity-50 disabled:cursor-not-allowed text-text-inverse rounded-lg font-medium transition-colors"
-                >
-                  Suivant →
-                </button>
-              </div>
-            )}
-
-            {/* Liens numérotés /news?page=N : sans filtre de jeu, ils donnent aux robots un chemin
-                vers les articles plus anciens ; un clic simple reste dans la page. */}
-            {!isLoadingArticles && !activeGameData && totalPages > 1 && (
-              <nav aria-label="Pages d'actualités" className="mt-6 flex flex-wrap items-center justify-center gap-2">
-                {Array.from({ length: totalPages }, (_, i) => i + 1)
-                  .filter((n) => n === 1 || n === totalPages || Math.abs(n - currentPage) <= 2)
-                  .map((n, i, all) => (
-                    <span key={n} className="flex items-center gap-2">
-                      {i > 0 && n - all[i - 1] > 1 && <span className="text-text-muted">…</span>}
-                      <a
-                        href={n === 1 ? '/news' : `/news?page=${n}`}
-                        aria-current={n === currentPage ? 'page' : undefined}
-                        onClick={(e) => {
-                          if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-                          e.preventDefault();
-                          goToPage(n);
-                        }}
-                        className={`min-w-9 px-3 py-1.5 text-center rounded-lg text-sm font-medium border transition-colors ${
-                          n === currentPage
-                            ? 'bg-accent text-text-inverse border-accent'
-                            : 'bg-bg-secondary text-text-primary border-border-primary hover:bg-bg-tertiary'
-                        }`}
-                      >
-                        {n}
-                      </a>
-                    </span>
-                  ))}
               </nav>
             )}
           </div>
 
-          {/* Ad column */}
-          <AdColumn
-            ads={ads}
-            isSubscribed={isSubscribed}
-            isLoading={isLoadingAds}
-          />
+          {/* Colonne de droite : publicités, puis tournois et matchs */}
+          <div className="hidden lg:block w-[300px] flex-shrink-0">
+            <AdColumn ads={ads} isSubscribed={isSubscribed} isLoading={isLoadingAds} className="mb-6" sticky={false} />
+            <NewsSidebarEvents events={events} />
+          </div>
         </div>
       </main>
 

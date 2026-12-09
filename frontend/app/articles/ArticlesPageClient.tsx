@@ -1,12 +1,13 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { Search, X, Newspaper } from 'lucide-react';
 import ContentLoader from '../components/ui/ContentLoader';
 import AdColumn from '../components/ads/AdColumn';
 import ArticleCard from '../components/article/ArticleCard';
-import FeaturedArticleCard from '../components/article/FeaturedArticleCard';
+import { Hero, Tile } from '../components/news/NewsBlocks';
+import '../components/news/newsBlocks.css';
 import { NewsItem, Advertisement } from '../types';
 import { articleService } from '../services/articleService';
 import { advertisementService } from '../services/advertisementService';
@@ -16,78 +17,48 @@ import {
   DialogContent,
   DialogTitle,
 } from '@/components/ui/dialog';
-
-// Catégories prédéfinies (exclut "Actus")
-const AVAILABLE_CATEGORIES = [
-  'Portrait',
-  'Guide',
-  'Test produit',
-  'Analyse',
-  'Compétition',
-  'Enquête',
-  'Gaming',
-  'Interview'
-];
+import { ARTICLE_CATEGORIES, ARTICLES_PER_PAGE } from './categories';
 
 interface ArticlesInitialData {
-  featured: NewsItem | null;
   articles: NewsItem[];
   total: number;
+  page: number;
 }
 
-export default function ArticlesPageClient({ initialData }: { initialData?: ArticlesInitialData }) {
+interface Props {
+  initialData?: ArticlesInitialData;
+  // Nombre d'articles par catégorie ; null = inconnu (pastille sans chiffre).
+  categoryCounts?: Record<string, number | null>;
+}
+
+export default function ArticlesPageClient({ initialData, categoryCounts = {} }: Props) {
   const t = useTranslations();
   const [articles, setArticles] = useState<NewsItem[]>(initialData?.articles ?? []);
-  const [featuredArticle, setFeaturedArticle] = useState<NewsItem | null>(initialData?.featured ?? null);
   const [totalArticles, setTotalArticles] = useState(initialData?.total ?? 0);
   const [ads, setAds] = useState<Advertisement[]>([]);
   const [isLoadingArticles, setIsLoadingArticles] = useState(!initialData);
-  // Page 1 sans catégorie : le serveur a déjà fourni les articles.
+  // Page du serveur, sans catégorie : les articles sont déjà là.
   const leftInitialRef = useRef(false);
   const [isLoadingAds, setIsLoadingAds] = useState(true);
   const [isSubscribed] = useState(false);
   const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<string>(''); // Empty = all categories (except Actus)
-  const [currentPage, setCurrentPage] = useState(1);
-  const ARTICLES_PER_PAGE = 9; // 3 lignes x 3 colonnes
+  const [selectedCategory, setSelectedCategory] = useState<string>(''); // vide = toutes (hors Actus)
+  const [currentPage, setCurrentPage] = useState(initialData?.page ?? 1);
 
-  // Load featured article (most recent, excluding Actus)
-  const loadFeaturedArticle = useCallback(async () => {
-    if (initialData) return;
-    try {
-      const fetchedArticles = await articleService.getAllArticles({
-        limit: 1,
-        offset: 0,
-        excludeNews: true, // Exclure les articles "Actus"
-      });
-      if (fetchedArticles.length > 0) {
-        setFeaturedArticle(fetchedArticles[0]);
-      }
-    } catch (error) {
-      console.error('Erreur lors du chargement de l\'article featured:', error);
-    }
-  }, [initialData]);
-
-  // Load paginated articles
   const loadArticles = useCallback(async () => {
-    if (initialData && currentPage === 1 && !selectedCategory && !leftInitialRef.current) return;
+    if (initialData && currentPage === initialData.page && !selectedCategory && !leftInitialRef.current) return;
     leftInitialRef.current = true;
     try {
       setIsLoadingArticles(true);
-      const offset = 1 + (currentPage - 1) * ARTICLES_PER_PAGE; // Skip featured article
-      const { articles: fetchedArticles, total: totalCount } = await articleService.getArticlesPage({
+      const { articles: fetched, total } = await articleService.getArticlesPage({
         limit: ARTICLES_PER_PAGE,
-        offset: offset,
+        offset: (currentPage - 1) * ARTICLES_PER_PAGE,
         category: selectedCategory || undefined,
-        excludeNews: true, // Exclure les articles "Actus" sur la page Articles
+        excludeNews: true,
       });
-
-      setArticles(fetchedArticles);
-      setTotalArticles(totalCount);
-
-      console.log(`📄 Loaded ${fetchedArticles.length} articles (page ${currentPage})`);
-      console.log(`📊 Total articles: ${totalCount}`);
+      setArticles(fetched);
+      setTotalArticles(total);
     } catch (error) {
       console.error('Erreur lors du chargement des articles:', error);
       setArticles([]);
@@ -96,12 +67,10 @@ export default function ArticlesPageClient({ initialData }: { initialData?: Arti
     }
   }, [currentPage, selectedCategory, initialData]);
 
-  // Load ads
   const loadAds = useCallback(async () => {
     try {
       setIsLoadingAds(true);
-      const fetchedAds = await advertisementService.getActiveAdvertisements();
-      setAds(fetchedAds);
+      setAds(await advertisementService.getActiveAdvertisements());
     } catch (error) {
       console.error('Erreur lors du chargement des publicités:', error);
     } finally {
@@ -109,13 +78,10 @@ export default function ArticlesPageClient({ initialData }: { initialData?: Arti
     }
   }, []);
 
-  // Load featured article on mount
   useEffect(() => {
-    loadFeaturedArticle();
     loadAds();
-  }, [loadFeaturedArticle, loadAds]);
+  }, [loadAds]);
 
-  // Load articles when page or category changes
   useEffect(() => {
     loadArticles();
   }, [loadArticles]);
@@ -151,172 +117,148 @@ export default function ArticlesPageClient({ initialData }: { initialData?: Arti
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isSearchModalOpen]);
 
-  // Calculate total pages (subtract 1 for featured article)
-  const totalPages = Math.max(1, Math.ceil((totalArticles - 1) / ARTICLES_PER_PAGE));
+  const totalPages = Math.max(1, Math.ceil(totalArticles / ARTICLES_PER_PAGE));
 
-  // Ref pour la section des articles
   const articlesSectionRef = useRef<HTMLDivElement>(null);
 
-  // Scroll vers la section des articles lors du changement de page
+  // Défile vers la liste au changement de page, pas au premier affichage.
+  const firstRenderRef = useRef(true);
   useEffect(() => {
-    if (articlesSectionRef.current) {
-      articlesSectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (firstRenderRef.current) {
+      firstRenderRef.current = false;
+      return;
     }
+    articlesSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [currentPage]);
 
-  // Gérer la sélection de catégorie
+  // Un second clic sur la catégorie active la retire.
   const handleCategoryClick = useCallback((category: string) => {
-    if (selectedCategory === category) {
-      // Clic sur la même catégorie = désélectionner (afficher tout)
-      setSelectedCategory('');
-    } else {
-      setSelectedCategory(category);
-    }
-    setCurrentPage(1); // Reset à la page 1 lors du changement de filtre
-  }, [selectedCategory]);
+    setSelectedCategory((prev) => (prev === category ? '' : category));
+    setCurrentPage(1);
+  }, []);
 
-  // Afficher toutes les catégories
   const handleShowAll = useCallback(() => {
     setSelectedCategory('');
     setCurrentPage(1);
   }, []);
 
-  if (isLoadingArticles) {
-    return (
-      <div className="min-h-screen bg-bg-primary">
-        <main className="container mx-auto px-4 py-8 pt-24">
-          <div className="flex gap-8">
-            <div className="flex-1 min-w-0">
-              <h1 className="text-2xl md:text-3xl font-bold text-text-primary mt-3 mb-6">{t('pages_detail.articles.h1')}</h1>
-              <ContentLoader label={t('pages_detail.articles.loading')} icon={Newspaper} />
-            </div>
-            <AdColumn ads={ads} isSubscribed={isSubscribed} isLoading={isLoadingAds} />
-          </div>
-        </main>
-      </div>
-    );
-  }
+  const hero: NewsItem | null = currentPage === 1 ? (articles[0] ?? null) : null;
+  const gridItems = hero ? articles.slice(1) : articles;
+  const pill = (active: boolean) =>
+    `px-4 py-2 rounded-full font-medium text-sm transition-colors ${
+      active
+        ? 'bg-accent text-white'
+        : 'bg-bg-secondary hover:bg-bg-tertiary text-text-primary border border-border-primary'
+    }`;
 
   return (
     <div className="min-h-screen bg-bg-primary">
       <main className="container mx-auto px-4 py-8 pt-24">
         <div className="flex gap-8">
-          {/* Articles content */}
           <div className="flex-1 min-w-0">
-            <h1 className="text-2xl md:text-3xl font-bold text-text-primary mt-3 mb-6">{t('pages_detail.articles.h1')}</h1>
-            <div className="space-y-12">
-              {/* Barre de recherche */}
-              <div className="mb-8 mt-3">
-                <button
-                  onClick={() => setIsSearchModalOpen(true)}
-                  className="w-full max-w-md flex items-center justify-center gap-3 px-4 py-3 bg-bg-secondary/50 border border-border-primary/50 rounded-xl text-left text-text-secondary hover:border-border-primary hover:bg-bg-secondary transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-accent/50"
-                >
-                  <Search className="w-5 h-5 text-text-muted flex-shrink-0" />
-                  <span className="text-sm">{t('pages_detail.articles.search.placeholder_article')}</span>
-                  <kbd className="ml-auto hidden sm:inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold text-text-muted bg-bg-tertiary border border-border-primary/50 rounded">
-                    <span className="text-xs">⌘</span>K
-                  </kbd>
+            <div className="flex flex-wrap items-center justify-between gap-3 mt-3 mb-6">
+              <h1 className="nb-h" style={{ margin: 0 }}>{t('pages_detail.articles.h1')}</h1>
+              <button
+                onClick={() => setIsSearchModalOpen(true)}
+                className="flex items-center gap-3 px-4 py-2.5 bg-bg-secondary/50 border border-border-primary/50 rounded-xl text-left text-text-secondary hover:border-border-primary hover:bg-bg-secondary transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-accent/50"
+              >
+                <Search className="w-5 h-5 text-text-muted flex-shrink-0" />
+                <span className="text-sm">{t('pages_detail.articles.search.placeholder_article')}</span>
+                <kbd className="ml-4 hidden sm:inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold text-text-muted bg-bg-tertiary border border-border-primary/50 rounded">
+                  <span className="text-xs">⌘</span>K
+                </kbd>
+              </button>
+            </div>
+
+            {/* Catégories : une catégorie sans article n'est pas affichée */}
+            <div className="flex flex-wrap gap-2 mb-8">
+              <button onClick={handleShowAll} className={pill(selectedCategory === '')}>
+                Tout
+              </button>
+              {ARTICLE_CATEGORIES.filter((c) => categoryCounts[c] !== 0 || selectedCategory === c).map((category) => (
+                <button key={category} onClick={() => handleCategoryClick(category)} className={pill(selectedCategory === category)}>
+                  {category}
+                  {typeof categoryCounts[category] === 'number' && (
+                    <span className="ml-1.5 opacity-70">{categoryCounts[category]}</span>
+                  )}
                 </button>
-              </div>
+              ))}
+            </div>
 
-              {/* Article Featured (le plus récent) - TOUJOURS AFFICHÉ */}
-              {featuredArticle && (
-                <FeaturedArticleCard
-                  article={featuredArticle}
-                />
-              )}
-
-              {/* Barre de catégories - TOUJOURS AFFICHÉE */}
-              <div className="mb-6">
-                <div className="flex flex-col gap-4">
-                  <h3 className="text-lg font-semibold text-text-primary">Catégories</h3>
-                  <div className="flex flex-wrap gap-2">
-                    {/* Bouton "Tout" */}
-                    <button
-                      onClick={handleShowAll}
-                      className={`px-4 py-2 rounded-lg font-medium text-sm transition-colors ${
-                        selectedCategory === ''
-                          ? 'bg-accent hover:bg-accent/80 text-white'
-                          : 'bg-bg-secondary hover:bg-bg-tertiary text-text-primary border border-border-primary'
-                      }`}
-                    >
-                      Tout
-                    </button>
-
-                    {/* Boutons catégories prédéfinies */}
-                    {AVAILABLE_CATEGORIES.map((category) => (
-                      <button
-                        key={category}
-                        onClick={() => handleCategoryClick(category)}
-                        className={`px-4 py-2 rounded-lg font-medium text-sm transition-colors ${
-                          selectedCategory === category
-                            ? 'bg-accent hover:bg-accent/80 text-white'
-                            : 'bg-bg-secondary hover:bg-bg-tertiary text-text-primary border border-border-primary'
-                        }`}
-                      >
-                        {category}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* Articles paginés */}
-              {articles.length > 0 ? (
-                <>
-                    <div ref={articlesSectionRef} className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-                      {articles.map((article) => (
-                        <ArticleCard
-                          key={article.id}
-                          article={article}
-                        />
+            <div ref={articlesSectionRef}>
+              {isLoadingArticles ? (
+                <ContentLoader label={t('pages_detail.articles.loading')} icon={Newspaper} />
+              ) : articles.length > 0 ? (
+                <div className="nb">
+                  {hero && <Hero block={{ kind: 'hero', hero, side: [] }} />}
+                  {gridItems.length > 0 && (
+                    <div className="nb-g3" style={{ marginTop: hero ? 30 : 0 }}>
+                      {gridItems.map((a) => (
+                        <Tile key={a.id} a={a} />
                       ))}
                     </div>
-
-                    {/* Pagination */}
-                    {totalPages > 1 && (
-                      <div className="mt-8 flex items-center justify-center gap-4">
-                        <button
-                          onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-                          disabled={currentPage === 1}
-                          className="px-6 py-2 bg-bg-secondary hover:bg-bg-tertiary disabled:opacity-50 disabled:cursor-not-allowed text-text-primary rounded-lg font-medium transition-colors border border-border-primary"
-                        >
-                          ← Précédent
-                        </button>
-
-                        <span className="text-text-secondary font-medium">
-                          Page {currentPage} sur {totalPages}
-                        </span>
-
-                        <button
-                          onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-                          disabled={currentPage === totalPages}
-                          className="px-6 py-2 bg-accent hover:bg-accent/80 disabled:opacity-50 disabled:cursor-not-allowed text-text-inverse rounded-lg font-medium transition-colors"
-                        >
-                          Suivant →
-                        </button>
-                      </div>
-                    )}
-                  </>
-                ) : (
-                  <div className="text-center py-12">
-                    <p className="text-text-secondary text-lg mb-2">
-                      Aucun article trouvé
-                    </p>
-                    <p className="text-text-muted text-sm">
-                      Essayez de sélectionner d'autres catégories
-                    </p>
-                  </div>
-                )}
+                  )}
+                </div>
+              ) : (
+                <div className="text-center py-12">
+                  <p className="text-text-secondary text-lg mb-2">Aucun article trouvé</p>
+                  <p className="text-text-muted text-sm">Essayez de sélectionner d'autres catégories</p>
+                </div>
+              )}
             </div>
+
+            {!isLoadingArticles && totalPages > 1 && (
+              <nav aria-label="Pages d'articles" className="mt-10 flex flex-col items-center gap-3">
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <button
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                    disabled={currentPage === 1}
+                    aria-label="Précédent"
+                    className="min-w-9 px-3 py-1.5 text-center rounded-lg text-sm font-medium border bg-bg-secondary text-text-primary border-border-primary hover:bg-bg-tertiary disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  >
+                    ←
+                  </button>
+                  {/* Liens /articles?page=N pour les robots ; sans filtre de catégorie seulement */}
+                  {!selectedCategory &&
+                    Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
+                      <a
+                        key={n}
+                        href={n === 1 ? '/articles' : `/articles?page=${n}`}
+                        aria-current={n === currentPage ? 'page' : undefined}
+                        onClick={(e) => {
+                          if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                          e.preventDefault();
+                          setCurrentPage(n);
+                        }}
+                        className={`min-w-9 px-3 py-1.5 text-center rounded-lg text-sm font-medium border transition-colors ${
+                          n === currentPage
+                            ? 'bg-accent text-text-inverse border-accent'
+                            : 'bg-bg-secondary text-text-primary border-border-primary hover:bg-bg-tertiary'
+                        }`}
+                      >
+                        {n}
+                      </a>
+                    ))}
+                  <button
+                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                    disabled={currentPage === totalPages}
+                    aria-label="Suivant"
+                    className="min-w-9 px-3 py-1.5 text-center rounded-lg text-sm font-medium border bg-bg-secondary text-text-primary border-border-primary hover:bg-bg-tertiary disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  >
+                    →
+                  </button>
+                </div>
+                <span className="text-xs text-text-muted">
+                  Page {currentPage} sur {totalPages}
+                </span>
+              </nav>
+            )}
           </div>
 
-          {/* Ad column */}
-          <AdColumn
-            ads={ads}
-            isSubscribed={isSubscribed}
-            isLoading={isLoadingAds}
-          />
+          {/* Publicités : fixes, elles ne suivent pas le défilement */}
+          <div className="hidden lg:block w-[300px] flex-shrink-0">
+            <AdColumn ads={ads} isSubscribed={isSubscribed} isLoading={isLoadingAds} sticky={false} />
+          </div>
         </div>
       </main>
 

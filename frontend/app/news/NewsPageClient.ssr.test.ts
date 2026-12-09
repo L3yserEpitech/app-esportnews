@@ -18,6 +18,8 @@ vi.mock('../components/ui/ContentLoader', () => ({
   default: ({ label }: { label: string }) => createElement('p', { 'data-testid': 'loader' }, label),
 }));
 vi.mock('../components/ads/AdColumn', () => ({ default: () => null }));
+vi.mock('../components/news/newsBlocks.css', () => ({}));
+vi.mock('../components/news/NewsSidebarEvents', () => ({ default: () => null }));
 vi.mock('../components/article/ArticleCard', () => ({ default: () => null }));
 vi.mock('../components/article/FeaturedArticleCard', () => ({ default: () => null }));
 vi.mock('../components/games/GameSelector', () => ({

@@ -1,9 +1,12 @@
 import { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import NewsPageClient from './NewsPageClient';
 import { DEFAULT_OG_IMAGE } from '@/app/lib/seoHelpers';
 import { fetchArticlesServer } from '@/app/lib/serverArticles';
 import { StructuredData } from '@/app/components/seo/StructuredData';
 import { articleHref } from '@/app/lib/articleUrl';
+import { fetchSidebarEventsServer } from '@/app/lib/serverSidebar';
+import { NEWS_PER_PAGE } from '@/app/lib/newsLayout';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.esportnews.fr';
 
@@ -31,44 +34,44 @@ const baseMetadata: Metadata = {
 
 type SearchParams = Promise<{ page?: string }>;
 
-const ARTICLES_PER_PAGE = 9;
 const NEWS_CATEGORY = 'Actus';
 
+// Un numéro absent ou illisible vaut la page 1 ; un numéro trop grand est traité plus bas (404).
 function parsePage(raw: string | undefined): number {
-  const n = Number.parseInt(raw ?? '1', 10);
-  return Number.isFinite(n) && n >= 1 && n <= 500 ? n : 1;
+  const n = /^\d{1,6}$/.test(raw ?? '') ? Number.parseInt(raw!, 10) : 1;
+  return n >= 1 ? n : 1;
 }
 
-// Chaque page de la liste a sa propre URL canonique : /news?page=2 n'est pas un doublon de /news.
+// Chaque page de la liste a sa propre URL canonique et son propre titre : /news?page=2 n'est pas un doublon de /news.
 export async function generateMetadata({ searchParams }: { searchParams: SearchParams }): Promise<Metadata> {
   const page = parsePage((await searchParams).page);
   if (page === 1) return baseMetadata;
+  const title = `Actualités esport, page ${page} | Esport News`;
+  const description = `Actualités esport, page ${page} : les infos, analyses et brèves des équipes et compétitions, des plus récentes aux plus anciennes.`;
+  const url = `${SITE_URL}/news?page=${page}`;
   return {
     ...baseMetadata,
-    title: `Actualités esport - Page ${page} | Esport News`,
-    alternates: { canonical: `${SITE_URL}/news?page=${page}` },
+    title,
+    description,
+    openGraph: { ...baseMetadata.openGraph, title, description, url },
+    twitter: { ...baseMetadata.twitter, title, description },
+    alternates: { canonical: url },
   };
 }
 
 export default async function NewsPage({ searchParams }: { searchParams: SearchParams }) {
   const page = parsePage((await searchParams).page);
 
-  // La une = article le plus récent ; la grille démarre juste après (comme côté navigateur).
-  const [featured, grid] = await Promise.all([
-    fetchArticlesServer({ limit: 1, category: NEWS_CATEGORY }),
-    fetchArticlesServer({
-      limit: ARTICLES_PER_PAGE,
-      offset: 1 + (page - 1) * ARTICLES_PER_PAGE,
-      category: NEWS_CATEGORY,
-    }),
+  const [grid, events] = await Promise.all([
+    fetchArticlesServer({ limit: NEWS_PER_PAGE, offset: (page - 1) * NEWS_PER_PAGE, category: NEWS_CATEGORY }),
+    fetchSidebarEventsServer(),
   ]);
 
-  const initialData =
-    featured && grid
-      ? { featured: featured.articles[0] ?? null, articles: grid.articles, total: grid.total, page }
-      : undefined;
+  // Une page au-delà de la dernière n'existe pas : vrai 404, pas de copie de la page 1.
+  if (grid && grid.total > 0 && page > Math.ceil(grid.total / NEWS_PER_PAGE)) notFound();
 
-  const listed = [...(page === 1 && initialData?.featured ? [initialData.featured] : []), ...(grid?.articles ?? [])];
+  const initialData = grid ? { articles: grid.articles, total: grid.total, page } : undefined;
+  const listed = grid?.articles ?? [];
 
   return (
     <>
@@ -77,13 +80,13 @@ export default async function NewsPage({ searchParams }: { searchParams: SearchP
           data={{
             '@context': 'https://schema.org',
             '@type': 'CollectionPage',
-            name: 'Actualités esport',
+            name: page === 1 ? 'Actualités esport' : `Actualités esport, page ${page}`,
             url: page === 1 ? `${SITE_URL}/news` : `${SITE_URL}/news?page=${page}`,
             mainEntity: {
               '@type': 'ItemList',
               itemListElement: listed.map((a, i) => ({
                 '@type': 'ListItem',
-                position: i + 1,
+                position: (page - 1) * NEWS_PER_PAGE + i + 1,
                 url: `${SITE_URL}${articleHref(a)}`,
                 name: a.title,
               })),
@@ -91,7 +94,7 @@ export default async function NewsPage({ searchParams }: { searchParams: SearchP
           }}
         />
       )}
-      <NewsPageClient key={page} initialData={initialData} />
+      <NewsPageClient key={page} initialData={initialData} events={events} />
     </>
   );
 }
