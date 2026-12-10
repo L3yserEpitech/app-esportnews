@@ -3,21 +3,22 @@
 // Sections each render from PandaMatch and return null when their data is absent.
 
 export const SECTION_IDS = [
-  'header', 'gameResults', 'draft', 'playerStats', 'externalLinks', 'stream', 'rosters',
+  'header', 'gameResults', 'draft', 'playerStats', 'stream', 'rosters', 'form', 'related',
 ] as const;
 export type SectionId = (typeof SECTION_IDS)[number];
 
-// Default order = finished-match order (stream sits low). When live, the shell
-// promotes 'stream' to index 1 (right after 'header').
+// Page order: the games (with the stats links under them), the stream, the two
+// teams, then related articles. When live, the shell promotes 'stream' to
+// index 1 (right after 'header').
+const PAGE: SectionId[] = ['header', 'gameResults', 'stream', 'rosters', 'form', 'related'];
 const PRESETS: Record<'tier1' | 'valorant' | 'lol' | 'dota' | 'cs' | 'default', SectionId[]> = {
-  tier1: ['header', 'gameResults', 'draft', 'playerStats', 'stream', 'rosters', 'externalLinks'],
-  // Valorant / LoL / Dota: gameResults renders per-game blocks embedding draft + stats.
-  valorant: ['header', 'gameResults', 'stream', 'rosters', 'externalLinks'],
-  lol: ['header', 'gameResults', 'stream', 'rosters', 'externalLinks'],
-  dota: ['header', 'gameResults', 'stream', 'rosters', 'externalLinks'],
-  // CS: no player stats on Liquipedia (HLTV via externalLinks).
-  cs: ['header', 'gameResults', 'stream', 'rosters', 'externalLinks'],
-  default: ['header', 'gameResults', 'stream', 'rosters', 'externalLinks'],
+  tier1: ['header', 'gameResults', 'draft', 'playerStats', 'stream', 'rosters', 'form', 'related'],
+  // Valorant / LoL / Dota / CS: gameResults renders per-game blocks embedding draft + stats.
+  valorant: PAGE,
+  lol: PAGE,
+  dota: PAGE,
+  cs: PAGE,
+  default: PAGE,
 };
 
 // Tier-1 wikis get the rich preset. Everything else uses 'default' (current

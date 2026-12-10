@@ -23,7 +23,8 @@ import StreamPlayer from './sections/StreamPlayer';
 import DraftPanel from './sections/DraftPanel';
 import PlayerStatsTable from './sections/PlayerStatsTable';
 import RostersPanel from './sections/RostersPanel';
-import ExternalStatsLinks from './sections/ExternalStatsLinks';
+import TeamForm from './sections/TeamForm';
+import RelatedArticles from './sections/RelatedArticles';
 
 const POLL_MS = 45000;
 
@@ -138,9 +139,10 @@ export default function MatchDetailPageClient({ matchId, wiki, initialMatch }: M
       case 'gameResults': return <GameResults key={id} {...sectionProps} />;
       case 'draft': return <DraftPanel key={id} {...sectionProps} />;
       case 'playerStats': return <PlayerStatsTable key={id} {...sectionProps} />;
-      case 'externalLinks': return <ExternalStatsLinks key={id} {...sectionProps} />;
       case 'stream': return <StreamPlayer key={id} {...sectionProps} />;
       case 'rosters': return <RostersPanel key={id} {...sectionProps} teamsData={teamsData} />;
+      case 'form': return <TeamForm key={id} {...sectionProps} teamsData={teamsData} />;
+      case 'related': return <RelatedArticles key={id} {...sectionProps} />;
       default: return null;
     }
   };
@@ -154,9 +156,9 @@ export default function MatchDetailPageClient({ matchId, wiki, initialMatch }: M
 
       {headerIds.map(renderSection)}
 
-      <main className="container mx-auto px-4 pt-8 md:pt-10 pb-16">
+      <main className="mx-auto w-full max-w-[1200px] px-4 pt-10 pb-16">
         <div className="flex gap-8">
-          <div className="flex-1 min-w-0 space-y-10">
+          <div className="flex-1 min-w-0 space-y-12">
             {bodyIds.slice(0, 1).map(renderSection)}
             <AdSpot id="mobile-1" />
             {bodyIds.slice(1).map(renderSection)}

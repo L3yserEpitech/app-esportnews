@@ -822,3 +822,15 @@ figure.af img { display: block; width: 100%; height: auto; margin: 0; border-rad
 
 /* Le cadre de l'éditeur contient les photos flottantes */
 .ProseMirror { display: flow-root; }
+
+/* Match page header: diagonal light shards behind the scoreboard (dark by default) */
+.match-hero { --mh-bg: #060B13; --mh-shard: rgba(24, 40, 89, 0.55); --mh-shard-accent: rgba(242, 46, 98, 0.12); background: var(--mh-bg); }
+[data-theme="light"] .match-hero { --mh-bg: #F3F5FA; --mh-shard: rgba(24, 40, 89, 0.07); --mh-shard-accent: rgba(242, 46, 98, 0.09); }
+@media (prefers-color-scheme: light) {
+  [data-theme="auto"] .match-hero { --mh-bg: #F3F5FA; --mh-shard: rgba(24, 40, 89, 0.07); --mh-shard-accent: rgba(242, 46, 98, 0.09); }
+}
+.match-hero .mh-shard { position: absolute; pointer-events: none; }
+.match-hero .mh-s1 { left: -6%; top: 0; width: 38%; height: 100%; background: linear-gradient(160deg, var(--mh-shard), transparent 70%); clip-path: polygon(0 0, 42% 0, 100% 100%, 0 72%); }
+.match-hero .mh-s2 { left: 20%; top: 0; width: 20%; height: 65%; background: linear-gradient(170deg, var(--mh-shard), transparent 75%); clip-path: polygon(0 0, 32% 0, 100% 100%); }
+.match-hero .mh-s3 { right: -6%; top: 0; width: 48%; height: 100%; background: linear-gradient(200deg, var(--mh-shard), transparent 72%); clip-path: polygon(30% 0, 100% 0, 100% 100%, 72% 100%, 0 14%); }
+.match-hero .mh-s4 { right: 14%; top: 12%; width: 30%; height: 88%; background: linear-gradient(180deg, var(--mh-shard-accent), transparent 75%); clip-path: polygon(0 0, 14% 0, 100% 100%, 62% 100%); }

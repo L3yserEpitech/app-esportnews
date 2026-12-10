@@ -25,6 +25,7 @@ vi.mock('../contexts/GameContext', () => ({
   }),
 }));
 vi.mock('flag-icons/css/flag-icons.min.css', () => ({}));
+vi.mock('../components/common/appPromoFonts', () => ({ CONDENSED: 'Barlow Condensed' }));
 vi.mock('../contexts/ToastContext', () => ({ useToast: () => ({ showToast: () => {} }) }));
 vi.mock('../components/ads/AdColumn', () => ({ default: () => null }));
 vi.mock('../components/games/GameSelector', () => ({ default: () => null }));

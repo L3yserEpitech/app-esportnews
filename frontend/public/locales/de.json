@@ -703,7 +703,23 @@
         "roshans": "Roshan"
       },
       "penalties": "Elfmeter",
-      "no_game_details": "Keine detaillierten Informationen für dieses Match verfügbar"
+      "no_game_details": "Keine detaillierten Informationen für dieses Match verfügbar",
+      "section_games": "Die Games",
+      "section_watch": "Match ansehen",
+      "stream_channel_note": "Gerade live auf dem offiziellen Kanal. Das Match ist vorbei, der Stream zeigt, was als Nächstes kommt.",
+      "stream_vod_note": "Wiederholung des Matches",
+      "section_lineups": "Aufstellungen",
+      "section_form": "Aktuelle Form",
+      "form_win": "Sieg",
+      "form_loss": "Niederlage",
+      "section_related": "Auch lesenswert",
+      "stats_on": "Detaillierte Statistiken auf",
+      "and_word": "und",
+      "best_of": "Best of {n}",
+      "coach": "Coach",
+      "overtime": "Verlängerung",
+      "penalties_full": "Elfmeterschießen",
+      "game_n": "Game {n}"
     },
     "team_detail": {
       "loading": "Team wird geladen...",

@@ -701,7 +701,23 @@
         "roshans": "Roshan"
       },
       "penalties": "Penaltis",
-      "no_game_details": "No hay información detallada disponible para este partido"
+      "no_game_details": "No hay información detallada disponible para este partido",
+      "section_games": "Las partidas",
+      "section_watch": "Ver el partido",
+      "stream_channel_note": "Ahora mismo en el canal oficial. El partido ha terminado, la emisión muestra lo que viene después.",
+      "stream_vod_note": "Repetición del partido",
+      "section_lineups": "Alineaciones",
+      "section_form": "Forma reciente",
+      "form_win": "Victoria",
+      "form_loss": "Derrota",
+      "section_related": "Lee también",
+      "stats_on": "Estadísticas detalladas en",
+      "and_word": "y",
+      "best_of": "best of {n}",
+      "coach": "Entrenador",
+      "overtime": "Prórroga",
+      "penalties_full": "Penaltis",
+      "game_n": "Game {n}"
     },
     "team_detail": {
       "loading": "Cargando equipo...",

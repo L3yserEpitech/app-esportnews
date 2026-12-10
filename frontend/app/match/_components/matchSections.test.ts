@@ -26,6 +26,10 @@ describe('resolveSections', () => {
     expect(notLive[1]).not.toBe('stream');
   });
 
+  it('orders the page: games, stream, teams, related articles', () => {
+    expect(resolveSections('rocketleague', false)).toEqual(['header', 'gameResults', 'stream', 'rosters', 'form', 'related']);
+  });
+
   it('only references known section ids', () => {
     for (const id of resolveSections('leagueoflegends', true)) {
       expect(SECTION_IDS).toContain(id);

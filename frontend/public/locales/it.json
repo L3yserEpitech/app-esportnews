@@ -703,7 +703,23 @@
         "roshans": "Roshan"
       },
       "penalties": "Rigori",
-      "no_game_details": "Nessuna informazione dettagliata disponibile per questa partita"
+      "no_game_details": "Nessuna informazione dettagliata disponibile per questa partita",
+      "section_games": "Le game",
+      "section_watch": "Guarda la partita",
+      "stream_channel_note": "Ora in diretta sul canale ufficiale. La partita è finita, la diretta mostra il seguito.",
+      "stream_vod_note": "Replica della partita",
+      "section_lineups": "Formazioni",
+      "section_form": "Forma recente",
+      "form_win": "Vittoria",
+      "form_loss": "Sconfitta",
+      "section_related": "Leggi anche",
+      "stats_on": "Statistiche dettagliate su",
+      "and_word": "e",
+      "best_of": "best of {n}",
+      "coach": "Coach",
+      "overtime": "Supplementari",
+      "penalties_full": "Rigori",
+      "game_n": "Game {n}"
     },
     "team_detail": {
       "loading": "Caricamento squadra...",

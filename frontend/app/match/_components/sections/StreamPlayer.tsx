@@ -1,115 +1,99 @@
 'use client';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Tv, Play, ExternalLink } from 'lucide-react';
+import { Tv, ExternalLink } from 'lucide-react';
 import { SectionHeader, type MatchSectionProps } from './shared';
+import { useHydrated } from '../../../hooks/useHydrated';
+import { twitchChannelEmbed, vodEmbed, type StreamEmbed } from '../matchPage';
 
-const getTwitchChannel = (url: string) => {
-  const m = url.match(/twitch\.tv\/([^/?]+)/);
-  return m ? m[1] : '';
-};
-const getYoutubeId = (url: string) => {
+const platformOf = (url: string) => (url.includes('twitch') ? 'Twitch' : url.includes('youtube') ? 'YouTube' : url.split('/')[2] || url);
+
+const youtubeEmbed = (url: string): StreamEmbed | null => {
   const m = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/live\/)([^&/?]+)/);
-  return m ? m[1] : '';
+  return m ? { kind: 'youtube', src: `https://www.youtube.com/embed/${m[1]}` } : null;
 };
 
 export default function StreamPlayer({ match, isLive }: MatchSectionProps) {
   const t = useTranslations('pages_detail.match_detail');
-  const [selectedStreamIdx, setSelectedStreamIdx] = useState(0);
+  const hydrated = useHydrated();
+  const [selectedIdx, setSelectedIdx] = useState(0);
+  const host = hydrated ? window.location.hostname : '';
+  const isFinished = match.status === 'finished';
 
-  // A Twitch link without a channel ("https://www.twitch.tv/") leads nowhere.
-  const usable = (match.streams_list || []).filter(
-    (s) => s.raw_url && (!s.raw_url.includes('twitch') || getTwitchChannel(s.raw_url)),
-  );
-  const sortedStreams = [...usable].sort((a, b) => {
-    if (a.official && !b.official) return -1;
-    if (!a.official && b.official) return 1;
-    if (a.main && !b.main) return -1;
-    if (!a.main && b.main) return 1;
-    return 0;
-  });
-  if (sortedStreams.length === 0) return null;
+  const streams = [...(match.streams_list || [])]
+    .filter((s) => s.raw_url && (!s.raw_url.includes('twitch') || /twitch\.tv\/[^/?#]+/.test(s.raw_url)))
+    .sort((a, b) => Number(!!b.official) - Number(!!a.official) || Number(!!b.main) - Number(!!a.main));
+  // Liquipedia often lists the same channel twice (official and main).
+  const unique = streams.filter((s, i) => streams.findIndex((o) => o.raw_url === s.raw_url && o.language === s.language) === i);
 
-  const selectedStream = sortedStreams[Math.min(selectedStreamIdx, sortedStreams.length - 1)];
-  // Liquipedia sometimes lists a stream with no channel or video id: no player
-  // then, only the link below.
-  const twitchChannel = selectedStream?.raw_url?.includes('twitch') ? getTwitchChannel(selectedStream.raw_url) : '';
-  const youtubeId = selectedStream?.raw_url?.includes('youtube') ? getYoutubeId(selectedStream.raw_url) : '';
-  const isTwitch = Boolean(twitchChannel);
-  const isYoutube = Boolean(youtubeId);
+  const replay = isFinished ? vodEmbed(match.vod, host) : null;
+  if (!replay && unique.length === 0 && !(isFinished && match.vod)) return null;
+
+  const selected = unique[Math.min(selectedIdx, Math.max(unique.length - 1, 0))];
+  const embed: StreamEmbed | null = replay
+    ?? (selected ? (selected.raw_url.includes('twitch') ? twitchChannelEmbed(selected.raw_url, host) : youtubeEmbed(selected.raw_url)) : null);
+  // No player for this source (another site, or a replay we cannot embed): a link.
+  const linkUrl = hydrated && !embed ? ((isFinished && match.vod) || selected?.raw_url || null) : null;
+  const note = replay ? t('stream_vod_note') : isFinished ? t('stream_channel_note') : null;
 
   return (
     <section>
       <SectionHeader
         icon={Tv}
-        title={t('section_streaming')}
+        title={t('section_watch')}
         extra={isLive ? (
-          <span className="flex items-center gap-1.5 text-[10px] text-[var(--color-status-live)] font-bold uppercase tracking-[0.15em]">
-            <span className="w-1.5 h-1.5 bg-[var(--color-status-live)] rounded-full animate-pulse" />
+          <span className="flex items-center gap-1.5 text-xs font-bold text-[var(--color-status-live)]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-status-live)] animate-pulse" />
             {t('stream_live_now')}
           </span>
         ) : undefined}
       />
 
-      {(isTwitch || isYoutube) && selectedStream && (
-        <div className="relative w-full rounded-xl overflow-hidden border border-[var(--color-border-primary)]/30 mb-4 group transition-all duration-300 hover:border-[var(--color-accent)]/15">
-          <div className="relative bg-black rounded-xl overflow-hidden" style={{ paddingBottom: '56.25%' }}>
-            {isTwitch ? (
-              <iframe
-                src={`https://player.twitch.tv/?channel=${twitchChannel}&parent=${typeof window !== 'undefined' ? window.location.hostname : 'localhost'}`}
-                height="100%" width="100%" allowFullScreen
-                className="absolute inset-0 w-full h-full"
-                allow="autoplay"
-              />
-            ) : isYoutube ? (
-              <iframe
-                width="100%" height="100%"
-                src={`https://www.youtube.com/embed/${youtubeId}`}
-                title="YouTube video player"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                allowFullScreen
-                className="absolute inset-0 w-full h-full border-none"
-              />
-            ) : null}
-          </div>
+      {(embed || !hydrated) && (
+        <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-[var(--color-border-primary)] bg-black">
+          {embed && (
+            <iframe
+              key={embed.src}
+              src={embed.src}
+              title={t('section_watch')}
+              allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+              allowFullScreen
+              className="absolute inset-0 h-full w-full border-0"
+            />
+          )}
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2">
-        {sortedStreams.map((stream, idx) => {
-          const platform = stream.raw_url?.includes('twitch') ? 'Twitch' :
-                           stream.raw_url?.includes('youtube') ? 'YouTube' :
-                           t('stream_fallback');
-          const isSelected = selectedStreamIdx === idx;
-          return (
+      {note && <p className="mt-2.5 text-sm text-text-secondary">{note}</p>}
+
+      {!replay && unique.length > 1 && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {unique.map((s, idx) => (
             <button
-              key={idx}
-              onClick={() => setSelectedStreamIdx(idx)}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-[11px] font-semibold transition-all duration-200 border cursor-pointer ${
-                isSelected
-                  ? 'bg-accent/10 border-accent/30 text-accent'
-                  : 'bg-[var(--color-bg-secondary)]/50 border-[var(--color-border-primary)]/25 text-text-secondary hover:border-accent/15 hover:text-text-primary'
+              key={`${s.raw_url}-${s.language}-${idx}`}
+              type="button"
+              onClick={() => setSelectedIdx(idx)}
+              className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                idx === selectedIdx
+                  ? 'border-accent bg-accent/10 text-accent'
+                  : 'border-[var(--color-border-primary)] bg-[var(--color-bg-secondary)] text-text-secondary hover:text-text-primary'
               }`}
             >
-              {isSelected && <Play className="w-3 h-3 fill-current" />}
-              <span>{stream.official ? t('stream_official') : stream.main ? t('stream_main') : ''} {platform}</span>
-              {stream.language && (
-                <span className="text-[9px] text-text-muted uppercase tracking-wider opacity-60 ml-0.5">{stream.language}</span>
-              )}
+              {platformOf(s.raw_url)}{s.language ? ` ${s.language.toUpperCase()}` : ''}
             </button>
-          );
-        })}
-      </div>
+          ))}
+        </div>
+      )}
 
-      {(!isTwitch && !isYoutube) && selectedStream && (
+      {linkUrl && (
         <a
-          href={selectedStream.raw_url}
+          href={linkUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-2 px-4 py-2 mt-4 bg-accent text-white rounded-lg text-xs font-bold hover:bg-[var(--color-accent-hover)] transition-colors"
+          className="mt-3 inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-bold text-white hover:opacity-90"
         >
-          <ExternalLink className="w-3.5 h-3.5" />
-          {t('stream_link_text')} {selectedStream.raw_url.split('/')[2]}
+          <ExternalLink className="h-4 w-4" />
+          {t('stream_link_text')} {platformOf(linkUrl)}
         </a>
       )}
     </section>

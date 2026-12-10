@@ -86,11 +86,25 @@ export const TeamLogo = ({ team, isDark, size = 'lg', highlight = false }: {
   );
 };
 
-export const SectionHeader = ({ icon: Icon, title, extra }: { icon: LucideIcon; title: string; extra?: ReactNode }) => (
-  <div className="flex items-center gap-3 mb-5">
+// The icon is kept in the signature for the per-game sections; the title alone
+// carries the heading, after the accent bar.
+export const SectionHeader = ({ title, extra }: { icon?: LucideIcon; title: string; extra?: ReactNode }) => (
+  <div className="flex items-center gap-2.5 mb-5">
     <div className="w-1 h-5 rounded-full bg-accent" />
-    <Icon className="w-[18px] h-[18px] text-accent" />
-    <h2 className="text-xs font-bold text-text-primary uppercase tracking-[0.15em]">{title}</h2>
+    <h2 className="text-lg font-extrabold text-text-primary">{title}</h2>
     {extra && <div className="ml-auto">{extra}</div>}
   </div>
 );
+
+// Card surface shared by the match page blocks, in both themes.
+export const CARD = 'rounded-xl border border-[var(--color-border-primary)] bg-[var(--color-bg-secondary)]';
+
+// Logo that follows the theme, or a shield when the team has none.
+export const ThemeLogo = ({ team, isDark, className = 'w-8 h-8', dim = false }: { team: LogoTeam; isDark: boolean; className?: string; dim?: boolean }) => {
+  const logo = pickThemeLogo(isDark, team?.image_url, team?.dark_image_url);
+  return logo ? (
+    <img src={proxyImageUrl(logo)} alt={team?.name || ''} className={`${className} object-contain ${dim ? 'opacity-30 grayscale' : ''}`} loading="lazy" />
+  ) : (
+    <Shield className={`${className} p-1 text-text-muted/50`} aria-hidden />
+  );
+};

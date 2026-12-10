@@ -702,7 +702,23 @@
         "roshans": "Roshan"
       },
       "penalties": "Pens",
-      "no_game_details": "No detailed information available for this match"
+      "no_game_details": "No detailed information available for this match",
+      "section_games": "Games",
+      "section_watch": "Watch the match",
+      "stream_channel_note": "Live on the official channel right now. This match is over, the stream shows what comes next.",
+      "stream_vod_note": "Match replay",
+      "section_lineups": "Lineups",
+      "section_form": "Recent form",
+      "form_win": "Win",
+      "form_loss": "Loss",
+      "section_related": "Read also",
+      "stats_on": "Detailed stats on",
+      "and_word": "and",
+      "best_of": "best of {n}",
+      "coach": "Coach",
+      "overtime": "Overtime",
+      "penalties_full": "Penalties",
+      "game_n": "Game {n}"
     },
     "team_detail": {
       "loading": "Loading team...",
