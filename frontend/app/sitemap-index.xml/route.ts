@@ -1,4 +1,6 @@
 import { articleService } from '@/app/services/articleService';
+import { fetchMatchList } from '../lib/sitemapMatchesXml';
+import { matchListLastmod } from '../lib/sitemapEntries';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,14 +32,23 @@ export async function GET() {
     // idem
   }
 
-  // Match and tournament sitemaps change constantly; advertising a lastmod that
-  // moves on every request would be noise, so they are listed without one.
+  let upcomingLastmod: string | null = null;
+  try {
+    const [running, upcoming] = await Promise.all([fetchMatchList('running'), fetchMatchList('upcoming')]);
+    upcomingLastmod = matchListLastmod([...running, ...upcoming]);
+  } catch {
+    // idem
+  }
+
+  // The tournament and played-match sitemaps change constantly; a lastmod that
+  // moved on every request would be noise, so they are listed without one. The
+  // upcoming-match one carries the date of the last match that started.
   const children: Array<{ path: string; lastmod?: string | null }> = [
     { path: 'sitemap-news.xml', lastmod: newsLastmod },
     { path: 'sitemap-articles.xml', lastmod: articlesLastmod },
     { path: 'sitemap.xml' },
     { path: 'sitemap-jeux.xml' },
-    { path: 'sitemap-matches-upcoming.xml' },
+    { path: 'sitemap-matches-upcoming.xml', lastmod: upcomingLastmod },
     { path: 'sitemap-matches.xml' },
     { path: 'sitemap-tournaments.xml' },
     { path: 'image-sitemap.xml' },

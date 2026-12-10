@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { pastLastmod, uniqueMatches, uniqueTournaments } from './sitemapEntries';
+import { matchListLastmod, pastLastmod, uniqueMatches, uniqueTournaments } from './sitemapEntries';
 
 describe('uniqueMatches', () => {
   it('garde tous les matchs d\'un même tournoi, qui partagent leur id', () => {
@@ -49,5 +49,20 @@ describe('pastLastmod', () => {
     expect(pastLastmod(undefined, now)).toBeNull();
     expect(pastLastmod('pas une date', now)).toBeNull();
     expect(pastLastmod('0000-01-01T00:00:00Z', now)).toBeNull();
+  });
+});
+
+describe('matchListLastmod', () => {
+  const now = new Date('2026-12-10T20:00:00Z');
+  it('prend le dernier match déjà commencé, jamais une date future', () => {
+    const list = [
+      { begin_at: '2026-12-10T18:00:00Z' },
+      { begin_at: '2026-12-10T19:00:00Z' },
+      { begin_at: '2026-12-11T10:00:00Z' },
+    ];
+    expect(matchListLastmod(list, now)).toBe('2026-12-10T19:00:00.000Z');
+  });
+  it('reste absente quand aucun match n\'a commencé', () => {
+    expect(matchListLastmod([{ begin_at: '2026-12-11T10:00:00Z' }, {}], now)).toBeNull();
   });
 });

@@ -5,7 +5,7 @@ import { Trophy, Calendar, RefreshCw } from 'lucide-react';
 import LiquipediaBadge from '../../../components/common/LiquipediaBadge';
 import { proxyImageUrl } from '../../../lib/imageProxy';
 import { pickThemeLogo } from '../../../hooks/useIsDarkTheme';
-import { teamHref } from '../../../lib/gameLinks';
+import { teamHref, tournamentHref } from '../../../lib/gameLinks';
 import { valorantMapSplash } from './valorant/valorantAssets';
 import { lolHeaderBackdrop } from './leagueoflegends/LolGameCards';
 import { csMapImage } from './counterstrike/csAssets';
@@ -195,7 +195,16 @@ export default function MatchHeader({ match, isLive, isDark }: MatchSectionProps
               {pickThemeLogo(isDark, (match.tournament as any)?.icon_url, (match.tournament as any)?.icon_dark_url) && (
                 <img src={proxyImageUrl(pickThemeLogo(isDark, (match.tournament as any)?.icon_url, (match.tournament as any)?.icon_dark_url)!)} alt="" className="w-3.5 h-3.5 object-contain opacity-60" />
               )}
-              <span className="text-text-secondary font-medium">{match.tournament.name}</span>
+              {match.wiki && match.id ? (
+                <Link
+                  href={tournamentHref({ wiki: match.wiki, id: match.id, name: match.tournament.name })}
+                  className="text-text-secondary font-medium hover:text-accent transition-colors"
+                >
+                  {match.tournament.name}
+                </Link>
+              ) : (
+                <span className="text-text-secondary font-medium">{match.tournament.name}</span>
+              )}
             </div>
           )}
           {match.begin_at && (

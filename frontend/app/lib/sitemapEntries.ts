@@ -31,3 +31,18 @@ export function pastLastmod(value: string | null | undefined, now: Date = new Da
   if (Number.isNaN(date.getTime()) || date > now || date.getUTCFullYear() < 2000) return null;
   return date.toISOString();
 }
+
+// The list of live and upcoming matches changes when a match starts and leaves
+// the upcoming side: the date of the latest match already started moves only
+// then, so the index can carry a lastmod that stays put between two changes.
+export function matchListLastmod(
+  matches: Array<{ begin_at?: string | null }>,
+  now: Date = new Date(),
+): string | null {
+  let latest: string | null = null;
+  for (const m of matches) {
+    const d = pastLastmod(m.begin_at, now);
+    if (d && (!latest || d > latest)) latest = d;
+  }
+  return latest;
+}

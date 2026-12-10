@@ -48,7 +48,7 @@ async function getUpcomingMatches(game: string) {
     const res = await fetch(`${BACKEND_URL}/api/matches/upcoming?game=${game}`, { next: { revalidate: 1800 } });
     if (!res.ok) return [];
     const data = await res.json();
-    return Array.isArray(data) ? data.slice(0, 8) : [];
+    return Array.isArray(data) ? data.slice(0, 24) : [];
   } catch {
     return [];
   }
