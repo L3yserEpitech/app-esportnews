@@ -67,6 +67,15 @@ export const INTROS: Record<string, TournamentIntro> = {
       "Après Londres, les clubs enchaînent avec des ligues régionales en ligne, qui qualifient pour la Club Finale, une LAN à 16 équipes en 2027.",
     ],
   },
+  'valorant:91787': {
+    summary:
+      'Project Blender 2026 Phase 3 : 8 équipes, élimination directe en BO3, 90 000 € de dotation, du 18 au 20 décembre 2026. Programme et équipes.',
+    paragraphs: [
+      "Phase 3 est la finale de Project Blender 2026, compétition Valorant EMEA organisée par Riot Games et GOZULTING dans le cadre des Partner Series. Elle se joue du 18 au 20 décembre 2026, en élimination directe avec des matchs en BO3, pour 90 000 € de dotation. Les picks et bans passent par le système Blender Draft.",
+      "Huit équipes sont au rendez-vous : six invitées (BBL Esports, FUT Esports, Team Liquid, Aurora Gaming, Mandatory et Gentle Mates) et deux qualifiées via la Phase 2 (CGN Esports et Eintracht Frankfurt). Les quarts de finale ouvrent la compétition le vendredi 18 décembre, les demi-finales et la finale suivent le week-end.",
+      "La compétition a démarré par un qualificatif ouvert les 3 et 4 octobre, suivi de la Phase 2 du 21 au 24 octobre. Les Phases 2 et 3 sont diffusées sur la chaîne Twitch officielle de Valorant France (@valorant_fr) et sur la chaîne YouTube de Project Blender.",
+    ],
+  },
 };
 
 export function getTournamentIntroEntry(wiki: string | null | undefined, id: number | string | null | undefined): TournamentIntro | null {
