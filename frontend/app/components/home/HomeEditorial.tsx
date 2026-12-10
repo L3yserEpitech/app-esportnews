@@ -4,7 +4,8 @@ import type { NewsItem } from '@/app/types';
 import { canUseNextImage } from '@/app/lib/imageUtils';
 import { articleHref } from '@/app/lib/articleUrl';
 import { authorDisplayName } from '@/app/lib/authors';
-import { formatShortDate, type HomeSections } from '@/app/lib/homeSections';
+import type { HomeSections } from '@/app/lib/homeSections';
+import RelativeDate from '../common/RelativeDate';
 import AdSpot from '../ads/AdSpot';
 import PortraitsAccordion from './PortraitsAccordion';
 import './homeEditorial.css';
@@ -21,7 +22,7 @@ function Cover({ src, alt, sizes, priority = false }: { src?: string | null; alt
 export function ArticleMeta({ article, className = '' }: { article: NewsItem; className?: string }) {
   return (
     <span className={`he-meta ${className}`}>
-      {authorDisplayName(article.author)} · {formatShortDate(article.created_at)}
+      {authorDisplayName(article.author)} · <RelativeDate iso={article.created_at} />
     </span>
   );
 }

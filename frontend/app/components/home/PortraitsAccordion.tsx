@@ -7,7 +7,7 @@ import type { NewsItem } from '@/app/types';
 import { canUseNextImage } from '@/app/lib/imageUtils';
 import { articleHref } from '@/app/lib/articleUrl';
 import { authorDisplayName } from '@/app/lib/authors';
-import { formatShortDate } from '@/app/lib/homeSections';
+import RelativeDate from '../common/RelativeDate';
 
 // Portraits and interviews: the hovered (or focused) panel opens and the others
 // fold into a vertical title. On a phone the panels become a swipeable row (CSS).
@@ -42,7 +42,7 @@ export default function PortraitsAccordion({ articles, readLabel }: { articles: 
               <h3>{article.title}</h3>
               {article.description ? <p>{article.description}</p> : null}
               <span className="he-m">
-                {authorDisplayName(article.author)} · {formatShortDate(article.created_at)}
+                {authorDisplayName(article.author)} · <RelativeDate iso={article.created_at} />
               </span>
               <span className="he-go">{readLabel} →</span>
             </div>

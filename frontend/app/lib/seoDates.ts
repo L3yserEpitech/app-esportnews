@@ -17,3 +17,12 @@ export function modifiedDate(createdAt: string, updatedAt?: string | null): stri
   if (Number.isNaN(updated) || updated <= 0 || updated < created) return createdAt;
   return updatedAt as string;
 }
+
+// A visible « Mis à jour » only when the edit is a real update, not a typo fixed
+// right after publication.
+export function visibleUpdateDate(createdAt: string, updatedAt?: string | null): string | null {
+  const modified = modifiedDate(createdAt, updatedAt);
+  if (modified === createdAt) return null;
+  const gap = new Date(modified).getTime() - new Date(createdAt).getTime();
+  return gap >= 60 * 60 * 1000 ? modified : null;
+}

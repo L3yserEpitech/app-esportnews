@@ -13,7 +13,7 @@ import { generateBreadcrumbs } from '@/app/lib/breadcrumbHelper';
 import { formatDateSlug } from '@/app/lib/articleUrl';
 import { authorDisplayName, authorHref, findAuthor } from '@/app/lib/authors';
 import { publicImageUrl, rewriteImageHosts } from '@/app/lib/imageUtils';
-import { modifiedDate, toIsoSeconds } from '@/app/lib/seoDates';
+import { modifiedDate, toIsoSeconds, visibleUpdateDate } from '@/app/lib/seoDates';
 import { sanitizeArticle } from '@/app/lib/sanitizeArticle';
 import { brandTitle } from '@/app/lib/seoTitles';
 
@@ -317,6 +317,17 @@ export default async function ArticlePage(
                   </div>
                   <span>•</span>
                   <time dateTime={toIsoSeconds(article.created_at)}>{formatDate(article.created_at)}</time>
+                  {(() => {
+                    const updated = visibleUpdateDate(article.created_at, article.updated_at);
+                    return updated ? (
+                      <>
+                        <span>•</span>
+                        <span>
+                          Mis à jour le <time dateTime={toIsoSeconds(updated)}>{formatDate(updated)}</time>
+                        </span>
+                      </>
+                    ) : null;
+                  })()}
                   <span>•</span>
                   <span>{article.readTime} min de lecture</span>
                 </div>

@@ -1,5 +1,6 @@
 import { articleService } from '@/app/services/articleService';
 import { formatDateSlug } from '@/app/lib/articleUrl';
+import { modifiedDate } from '@/app/lib/seoDates';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,7 +32,7 @@ export async function GET() {
       (a) => `
   <url>
     <loc>${BASE_URL}/article/${escapeXml(a.slug)}/${formatDateSlug(a.created_at)}</loc>
-    <lastmod>${new Date(a.created_at).toISOString()}</lastmod>
+    <lastmod>${new Date(modifiedDate(a.created_at, a.updated_at)).toISOString()}</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>`

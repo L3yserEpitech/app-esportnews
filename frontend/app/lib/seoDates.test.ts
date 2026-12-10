@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { modifiedDate, toIsoSeconds } from './seoDates';
+import { modifiedDate, toIsoSeconds, visibleUpdateDate } from './seoDates';
 
 describe('toIsoSeconds', () => {
   it('drops backend microseconds and keeps an explicit offset', () => {
@@ -24,5 +24,17 @@ describe('modifiedDate', () => {
     expect(modifiedDate(created, undefined)).toBe(created);
     expect(modifiedDate(created, '0001-01-01T00:00:00Z')).toBe(created);
     expect(modifiedDate(created, '2026-09-01T00:00:00Z')).toBe(created);
+  });
+});
+
+describe('visibleUpdateDate', () => {
+  it('ignore une retouche faite dans l\'heure qui suit la publication', () => {
+    expect(visibleUpdateDate('2026-12-10T10:00:00Z', '2026-12-10T10:30:00Z')).toBeNull();
+  });
+  it('rend la date d\'une vraie mise à jour', () => {
+    expect(visibleUpdateDate('2026-12-10T10:00:00Z', '2026-12-10T15:00:00Z')).toBe('2026-12-10T15:00:00Z');
+  });
+  it('reste vide sans date de modification', () => {
+    expect(visibleUpdateDate('2026-12-10T10:00:00Z', null)).toBeNull();
   });
 });

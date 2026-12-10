@@ -1,6 +1,7 @@
 import { articleService } from '@/app/services/articleService';
 import { fetchMatchList } from '../lib/sitemapMatchesXml';
 import { matchListLastmod } from '../lib/sitemapEntries';
+import { modifiedDate } from '../lib/seoDates';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,8 +27,13 @@ export async function GET() {
   }
 
   try {
-    const [latestArticle] = await articleService.getAllArticles({ limit: 1 });
-    if (latestArticle?.created_at) articlesLastmod = new Date(latestArticle.created_at).toISOString();
+    // Newest by publication, then the most recent edit among the latest 50.
+    const latest = await articleService.getAllArticles({ limit: 50 });
+    const dates = latest
+      .filter((a) => a?.created_at)
+      .map((a) => new Date(modifiedDate(a.created_at, a.updated_at)).getTime())
+      .filter((t) => !Number.isNaN(t));
+    if (dates.length) articlesLastmod = new Date(Math.max(...dates)).toISOString();
   } catch {
     // idem
   }
