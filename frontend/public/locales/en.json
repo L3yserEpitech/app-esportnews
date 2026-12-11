@@ -718,7 +718,8 @@
       "coach": "Coach",
       "overtime": "Overtime",
       "penalties_full": "Penalties",
-      "game_n": "Game {n}"
+      "game_n": "Game {n}",
+      "game_detail": "Details"
     },
     "team_detail": {
       "loading": "Loading team...",

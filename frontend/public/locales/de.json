@@ -719,7 +719,8 @@
       "coach": "Coach",
       "overtime": "Verlängerung",
       "penalties_full": "Elfmeterschießen",
-      "game_n": "Game {n}"
+      "game_n": "Game {n}",
+      "game_detail": "Details"
     },
     "team_detail": {
       "loading": "Team wird geladen...",

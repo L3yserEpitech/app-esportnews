@@ -719,7 +719,8 @@
       "coach": "Coach",
       "overtime": "Supplementari",
       "penalties_full": "Rigori",
-      "game_n": "Game {n}"
+      "game_n": "Game {n}",
+      "game_detail": "Dettagli"
     },
     "team_detail": {
       "loading": "Caricamento squadra...",

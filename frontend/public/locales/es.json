@@ -717,7 +717,8 @@
       "coach": "Entrenador",
       "overtime": "Prórroga",
       "penalties_full": "Penaltis",
-      "game_n": "Game {n}"
+      "game_n": "Game {n}",
+      "game_detail": "Detalle"
     },
     "team_detail": {
       "loading": "Cargando equipo...",

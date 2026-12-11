@@ -719,7 +719,8 @@
       "coach": "Coach",
       "overtime": "Prolongation",
       "penalties_full": "Tirs au but",
-      "game_n": "Game {n}"
+      "game_n": "Game {n}",
+      "game_detail": "Détail"
     },
     "team_detail": {
       "loading": "Chargement de l'équipe...",

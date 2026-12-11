@@ -1,12 +1,11 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import Link from 'next/link';
-import { Shield, ExternalLink } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
 import { proxyImageUrl } from '../../../../lib/imageProxy';
 import { pickThemeLogo } from '../../../../hooks/useIsDarkTheme';
-import { useDotaAssets, dotaHeroImage, dotaItemIcon, dotaSideDot, DOTA_SIDE_CLASS, type DotaAssetMaps } from './dotaAssets';
-import { teamHref } from '../../../../lib/gameLinks';
-import { parseGameWinner, formatDuration, type MatchSectionProps } from '../shared';
+import { useDotaAssets, dotaHeroImage, dotaItemIcon, DOTA_SIDE_CLASS, type DotaAssetMaps } from './dotaAssets';
+import GameCard from '../GameCard';
+import { parseGameWinner, type MatchSectionProps } from '../shared';
 import { parseDraft } from '../draft';
 import type { PandaGame, PandaParticipant } from '../../../../types';
 
@@ -67,42 +66,7 @@ const teamKills = (game: PandaGame, teamIndex: 1 | 2): number | null => {
   return parts.reduce((s, p) => s + (p.kills ?? 0), 0);
 };
 
-const TeamSide = ({ team, url, isDark, winner, reverse, side }: {
-  team?: Team | null;
-  url: string | null;
-  isDark: boolean;
-  winner: boolean;
-  reverse: boolean;
-  side: unknown;
-}) => {
-  const dot = dotaSideDot(side);
-  const inner = (
-    <>
-      <SideLogo team={team} isDark={isDark} />
-      <span className={`hidden sm:flex items-center gap-1.5 text-sm md:text-base font-bold truncate transition-colors group-hover/team:text-accent ${
-        reverse ? 'flex-row-reverse text-right' : ''
-      } ${winner ? 'text-white' : 'text-white/80'}`}>
-        {team?.acronym || team?.name || '-'}
-        {dot && <span className={`inline-block w-2 h-2 rounded-full flex-shrink-0 ${dot}`} title={String(side)} />}
-      </span>
-    </>
-  );
-  const cls = `flex items-center gap-2.5 md:gap-3.5 min-w-0 group/team ${reverse ? 'flex-row-reverse' : ''}`;
-  return url ? <Link href={url} className={cls}>{inner}</Link> : <div className={cls}>{inner}</div>;
-};
 
-const SideLogo = ({ team, isDark }: { team?: Team | null; isDark: boolean }) => {
-  const logo = pickThemeLogo(isDark, team?.image_url, team?.dark_image_url);
-  return (
-    <div className="w-9 h-9 md:w-11 md:h-11 rounded-xl bg-[#060B13]/70 border border-white/10 flex items-center justify-center overflow-hidden flex-shrink-0 backdrop-blur-sm">
-      {logo ? (
-        <img src={proxyImageUrl(logo)} alt="" className="w-3/4 h-3/4 object-contain" loading="lazy" />
-      ) : (
-        <Shield className="w-4 h-4 text-white/30" />
-      )}
-    </div>
-  );
-};
 
 // L'art de héros Dota est en paysage (256×144) → tuiles 16/9 plutôt que carrées.
 const HeroTile = ({ name, maps, ban, order }: { name: string; maps: DotaAssetMaps | null; ban?: boolean; order?: number }) => {
@@ -290,8 +254,6 @@ export default function DotaGameCards({ match, isDark }: MatchSectionProps) {
   const maps = useDotaAssets();
   const homeTeam = match.opponents?.[0]?.opponent;
   const awayTeam = match.opponents?.[1]?.opponent;
-  const homeUrl = homeTeam ? teamHref({ wiki: match.wiki, template: homeTeam.template, id: homeTeam.id, name: homeTeam.name, acronym: homeTeam.acronym, image_url: homeTeam.image_url }) : null;
-  const awayUrl = awayTeam ? teamHref({ wiki: match.wiki, template: awayTeam.template, id: awayTeam.id, name: awayTeam.name, acronym: awayTeam.acronym, image_url: awayTeam.image_url }) : null;
 
   return (
     <div className="space-y-4">
@@ -308,8 +270,6 @@ export default function DotaGameCards({ match, isDark }: MatchSectionProps) {
         const homeKills = teamKills(game, 1);
         const awayKills = teamKills(game, 2);
         const hasKills = homeKills !== null && awayKills !== null;
-        const leftArt = dotaHeroImage(keyHero(game, 1), maps);
-        const rightArt = dotaHeroImage(keyHero(game, 2), maps);
         const draft = parseDraft(game);
         const veto = parseVeto(game);
         // vetophase donne l'ordre réel de la draft ; sinon fallback picks/bans plats.
@@ -329,109 +289,24 @@ export default function DotaGameCards({ match, isDark }: MatchSectionProps) {
         const hasDetails = hasDraft || hasStats || !!pubId;
 
         return (
-          <div
+          <GameCard
             key={game.id}
-            className={`rounded-xl overflow-hidden border border-[var(--color-border-primary)]/30 ${
-              isGameLive ? 'ring-1 ring-[var(--color-status-live)]/40' : ''
-            }`}
+            position={game.position}
+            homeTeam={homeTeam}
+            awayTeam={awayTeam}
+            isDark={isDark}
+            homeWin={isHomeWin}
+            awayWin={isAwayWin}
+            finished={!!isGameFinished}
+            live={isGameLive}
+            upcoming={isUpcoming}
+            homeScore={hasKills ? homeKills : null}
+            awayScore={hasKills ? awayKills : null}
+            unit={hasKills ? t('stat_kills') : undefined}
+            label={null}
+            duration={game.length}
+            canOpen={hasDetails}
           >
-            {/* Duel hero — l'art du héros clé de chaque équipe, fondus au centre */}
-            <div className={`group relative ${isUpcoming ? 'h-[72px] md:h-[84px]' : 'h-[104px] md:h-[132px]'}`}>
-              {leftArt || rightArt ? (
-                <>
-                  <div className="absolute inset-y-0 left-0 w-1/2 overflow-hidden">
-                    {leftArt && (
-                      <img
-                        src={leftArt}
-                        alt=""
-                        loading="lazy"
-                        className={`w-full h-full object-cover object-[center_25%] transition-transform duration-700 ease-out group-hover:scale-105 ${
-                          isUpcoming ? 'grayscale opacity-50' : isGameFinished && !isHomeWin ? 'grayscale-[60%] brightness-75' : ''
-                        }`}
-                      />
-                    )}
-                  </div>
-                  <div className="absolute inset-y-0 right-0 w-1/2 overflow-hidden">
-                    {rightArt && (
-                      <img
-                        src={rightArt}
-                        alt=""
-                        loading="lazy"
-                        className={`w-full h-full object-cover object-[center_25%] transition-transform duration-700 ease-out group-hover:scale-105 ${
-                          isUpcoming ? 'grayscale opacity-50' : isGameFinished && !isAwayWin ? 'grayscale-[60%] brightness-75' : ''
-                        }`}
-                      />
-                    )}
-                  </div>
-                </>
-              ) : (
-                <div className="absolute inset-0 bg-gradient-to-br from-[#091626] to-[#182859]/40" />
-              )}
-
-              <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(6,11,19,0.96)_0%,rgba(6,11,19,0.5)_16%,rgba(6,11,19,0.2)_32%,rgba(6,11,19,0.88)_50%,rgba(6,11,19,0.2)_68%,rgba(6,11,19,0.5)_84%,rgba(6,11,19,0.96)_100%)]" />
-              <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(6,11,19,0.35)_0%,transparent_30%,transparent_70%,rgba(6,11,19,0.45)_100%)]" />
-
-              {isHomeWin && <div className="absolute left-0 top-0 bottom-0 w-[3px] bg-accent" />}
-              {isAwayWin && <div className="absolute right-0 top-0 bottom-0 w-[3px] bg-accent" />}
-              {isGameLive && <div className="absolute left-0 top-0 bottom-0 w-[3px] bg-[var(--color-status-live)] animate-pulse" />}
-
-              <div className="relative h-full flex items-center px-4 md:px-6 gap-3">
-                <div className="flex items-center gap-2.5 md:gap-3.5 flex-1 min-w-0">
-                  <div className={isGameFinished && !isHomeWin ? 'opacity-50 min-w-0' : 'min-w-0'}>
-                    <TeamSide team={homeTeam} url={homeUrl} isDark={isDark} winner={isHomeWin} reverse={false} side={ed?.team1side} />
-                  </div>
-                  {hasKills && (
-                    <span className={`ml-auto text-3xl md:text-5xl font-black tabular-nums ${
-                      isHomeWin ? 'text-accent drop-shadow-[0_0_12px_rgba(242,46,98,0.45)]' : 'text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)]'
-                    }`}>
-                      {homeKills}
-                    </span>
-                  )}
-                </div>
-
-                <div className="flex flex-col items-center justify-center flex-shrink-0 min-w-[6rem] md:min-w-[9rem] text-center">
-                  {isGameLive ? (
-                    <span className="text-[10px] font-bold text-[var(--color-status-live)] uppercase tracking-[0.2em] animate-pulse mb-1">
-                      {t('status_running')}
-                    </span>
-                  ) : (
-                    <span className="text-[9px] md:text-[10px] font-bold text-white/90 uppercase tracking-[0.2em] mb-1">
-                      {t('game_label')} {game.position}
-                    </span>
-                  )}
-                  {hasKills && (
-                    <div className="flex items-center gap-2 md:gap-3">
-                      <span className="hidden md:block w-5 h-px bg-white/30" />
-                      <span className="text-[9px] font-black text-white/70 uppercase tracking-[0.25em] drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)]">
-                        {t('stat_kills')}
-                      </span>
-                      <span className="hidden md:block w-5 h-px bg-white/30" />
-                    </div>
-                  )}
-                  {game.length != null && game.length > 0 && (
-                    <span className="text-[10px] text-white/60 mt-0.5 tabular-nums">{formatDuration(game.length)}</span>
-                  )}
-                  {isUpcoming && (
-                    <span className="text-[10px] text-white/50 mt-0.5">{t('game_status_upcoming')}</span>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-2.5 md:gap-3.5 flex-1 min-w-0 justify-end">
-                  {hasKills && (
-                    <span className={`mr-auto text-3xl md:text-5xl font-black tabular-nums ${
-                      isAwayWin ? 'text-accent drop-shadow-[0_0_12px_rgba(242,46,98,0.45)]' : 'text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)]'
-                    }`}>
-                      {awayKills}
-                    </span>
-                  )}
-                  <div className={isGameFinished && !isAwayWin ? 'opacity-50 min-w-0' : 'min-w-0'}>
-                    <TeamSide team={awayTeam} url={awayUrl} isDark={isDark} winner={isAwayWin} reverse={true} side={ed?.team2side} />
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Draft + objectifs + stats de cette game */}
             {hasDetails && (
               <div className="bg-[var(--color-bg-secondary)]/40 border-t border-[var(--color-border-primary)]/20 p-4 md:p-5 space-y-5">
                 {hasDraft && (
@@ -484,7 +359,7 @@ export default function DotaGameCards({ match, isDark }: MatchSectionProps) {
                 )}
               </div>
             )}
-          </div>
+          </GameCard>
         );
       })}
     </div>
