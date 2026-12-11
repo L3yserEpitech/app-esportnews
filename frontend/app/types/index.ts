@@ -204,6 +204,7 @@ export interface PandaMatch {
   // Liquipedia extra fields
   wiki?: string | null;
   match2id?: string | null;
+  tournament_page?: string | null;
 
   // Bracket fields for tournament bracket tree
   section?: string | null;

@@ -83,7 +83,7 @@ export default function MatchHeader({ match, isLive, isDark }: MatchSectionProps
         {(match.tournament?.name || gameName) && (
           match.tournament?.name && match.wiki && match.id ? (
             <Link
-              href={tournamentHref({ wiki: match.wiki, id: match.id, name: match.tournament.name })}
+              href={tournamentHref({ wiki: match.wiki, id: match.tournament_page || match.id, name: match.tournament.name })}
               className={PILL + ' transition-colors hover:border-accent'}
             >
               {gameTag}
