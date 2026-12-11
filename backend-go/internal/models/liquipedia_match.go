@@ -159,6 +159,9 @@ type NormalizedMatch struct {
 	// Extra Liquipedia fields for match detail navigation
 	Match2ID string `json:"match2id,omitempty"`
 	Wiki     string `json:"wiki,omitempty"`
+	// Pagename of the tournament page ("parent"). Differs from the page the match
+	// sits on when it lives on a stage subpage, whose pageid is not the tournament's.
+	TournamentPage string `json:"tournament_page,omitempty"`
 	// False when BeginAt is a placeholder (unscheduled bracket match).
 	DateExact bool `json:"-"`
 
@@ -450,6 +453,7 @@ func NormalizeLiqMatch(m LiqMatch, wiki string, statusHint string) NormalizedMat
 		Opponents:       opponents,
 		Results:         results,
 		League:          league,
+		TournamentPage:  m.Parent,
 		Serie:           serie,
 		StreamsList:     streams,
 		Games:           games,
