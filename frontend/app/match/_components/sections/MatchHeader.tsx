@@ -4,11 +4,25 @@ import { useTranslations } from 'next-intl';
 import { RefreshCw } from 'lucide-react';
 import LiquipediaBadge from '../../../components/common/LiquipediaBadge';
 import { teamHref, tournamentHref } from '../../../lib/gameLinks';
+import { gameByWiki } from '../../../lib/gameRegistry';
 import { ThemeLogo, formatTime, type MatchSectionProps } from './shared';
 import { useDisplayTimeZone } from '../../../hooks/useHydrated';
 import { CONDENSED } from '../../../components/common/appPromoFonts';
 
 type Team = NonNullable<NonNullable<MatchSectionProps['match']['opponents']>[number]['opponent']>;
+
+const GAME_COLORS: Record<string, string> = {
+  valorant: '#FF4655',
+  leagueoflegends: '#B88A1E',
+  counterstrike: '#DE9B35',
+  dota2: '#C23C2A',
+  rocketleague: '#1E6BE6',
+  callofduty: '#4F7A28',
+  rainbowsix: '#2D7FC4',
+  overwatch: '#F99E1A',
+  easportsfc: '#1FA45B',
+  mobilelegends: '#E0A100',
+};
 
 export default function MatchHeader({ match, isLive, isDark }: MatchSectionProps) {
   const t = useTranslations('pages_detail.match_detail');
@@ -48,24 +62,39 @@ export default function MatchHeader({ match, isLive, isDark }: MatchSectionProps
     return <Link href={href} className={cls}>{content}</Link>;
   };
 
+  const game = gameByWiki(match.wiki || '');
+  const gameName = game?.name;
+  const gameColor = GAME_COLORS[match.wiki || ''] || '#F22E62';
+  const PILL = 'inline-flex items-center gap-2.5 rounded-full border border-[var(--color-border-primary)] bg-[var(--color-bg-secondary)] px-4 py-2 text-sm font-semibold text-text-primary';
+  const gameTag = gameName ? (
+    <span
+      style={{ fontFamily: CONDENSED, borderRightColor: gameColor }}
+      className="mr-0.5 border-r-2 pr-3 text-[17px] font-extrabold uppercase leading-none tracking-[0.08em]"
+    >
+      {gameName}
+    </span>
+  ) : null;
+
   return (
     <section className="match-hero relative w-full overflow-hidden border-b border-[var(--color-border-primary)] pt-24 pb-10 md:pt-28 md:pb-12">
       <i className="mh-shard mh-s1" /><i className="mh-shard mh-s2" /><i className="mh-shard mh-s3" /><i className="mh-shard mh-s4" />
 
       <div className="relative mx-auto max-w-[960px] px-4 text-center">
-        {match.tournament?.name && (
-          match.wiki && match.id ? (
+        {(match.tournament?.name || gameName) && (
+          match.tournament?.name && match.wiki && match.id ? (
             <Link
               href={tournamentHref({ wiki: match.wiki, id: match.id, name: match.tournament.name })}
-              className="inline-flex items-center gap-2.5 rounded-full border border-[var(--color-border-primary)] bg-[var(--color-bg-secondary)] px-4 py-2 text-sm font-semibold text-text-primary transition-colors hover:border-accent"
+              className={PILL + ' transition-colors hover:border-accent'}
             >
+              {gameTag}
               <span className="h-2.5 w-2.5 rounded-full bg-accent" />
               {match.tournament.name}
             </Link>
           ) : (
-            <span className="inline-flex items-center gap-2.5 rounded-full border border-[var(--color-border-primary)] bg-[var(--color-bg-secondary)] px-4 py-2 text-sm font-semibold text-text-primary">
-              <span className="h-2.5 w-2.5 rounded-full bg-accent" />
-              {match.tournament.name}
+            <span className={PILL}>
+              {gameTag}
+              {match.tournament?.name && <span className="h-2.5 w-2.5 rounded-full bg-accent" />}
+              {match.tournament?.name}
             </span>
           )
         )}
