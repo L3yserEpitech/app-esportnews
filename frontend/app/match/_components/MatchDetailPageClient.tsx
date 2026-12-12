@@ -24,6 +24,8 @@ import DraftPanel from './sections/DraftPanel';
 import PlayerStatsTable from './sections/PlayerStatsTable';
 import RostersPanel from './sections/RostersPanel';
 import TeamForm from './sections/TeamForm';
+import MatchIntro from './sections/MatchIntro';
+import { useTeamForms } from './useTeamForms';
 import RelatedArticles from './sections/RelatedArticles';
 
 const POLL_MS = 45000;
@@ -47,6 +49,8 @@ export default function MatchDetailPageClient({ matchId, wiki, initialMatch }: M
   const [isLoadingAds, setIsLoadingAds] = useState(true);
   const [isSubscribed] = useState(false);
   const [teamsData, setTeamsData] = useState<any[]>([]);
+
+  const forms = useTeamForms(match, teamsData);
 
   useEffect(() => { prewarmFromData([match, teamsData]); }, [match, teamsData]);
 
@@ -141,7 +145,7 @@ export default function MatchDetailPageClient({ matchId, wiki, initialMatch }: M
       case 'playerStats': return <PlayerStatsTable key={id} {...sectionProps} />;
       case 'stream': return <StreamPlayer key={id} {...sectionProps} />;
       case 'rosters': return <RostersPanel key={id} {...sectionProps} teamsData={teamsData} />;
-      case 'form': return <TeamForm key={id} {...sectionProps} teamsData={teamsData} />;
+      case 'form': return <TeamForm key={id} {...sectionProps} forms={forms} />;
       case 'related': return <RelatedArticles key={id} {...sectionProps} />;
       default: return null;
     }
@@ -159,6 +163,7 @@ export default function MatchDetailPageClient({ matchId, wiki, initialMatch }: M
       <main className="mx-auto w-full max-w-[1200px] px-4 pt-10 pb-16">
         <div className="flex gap-8">
           <div className="flex-1 min-w-0 space-y-12">
+            <MatchIntro {...sectionProps} forms={forms} />
             {bodyIds.slice(0, 1).map(renderSection)}
             <AdSpot id="mobile-1" />
             {bodyIds.slice(1).map(renderSection)}

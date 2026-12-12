@@ -1,45 +1,19 @@
 'use client';
-import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { TrendingUp } from 'lucide-react';
-import { teamService } from '../../../services/teamService';
 import { CONDENSED } from '../../../components/common/appPromoFonts';
 import { SectionHeader, ThemeLogo, type MatchSectionProps } from './shared';
-import { teamForm, type FormEntry } from '../matchPage';
-import { teamForOpponent } from './RostersPanel';
+import type { TeamFormData } from '../useTeamForms';
 import { useDisplayTimeZone } from '../../../hooks/useHydrated';
 
 interface TeamFormProps extends MatchSectionProps {
-  teamsData: any[];
+  forms: TeamFormData[] | null;
 }
 
-// Each team's last results. Loaded after the rest of the page: two backend
-// calls per match page, cached there for 15 minutes.
-export default function TeamForm({ match, isDark, teamsData }: TeamFormProps) {
+// Each team's last results, loaded by the page (useTeamForms).
+export default function TeamForm({ isDark, forms }: TeamFormProps) {
   const t = useTranslations('pages_detail.match_detail');
   const timeZone = useDisplayTimeZone();
-  const [forms, setForms] = useState<Array<{ name: string; entries: FormEntry[] }> | null>(null);
-
-  useEffect(() => {
-    const wiki = match.wiki;
-    const opps = match.opponents || [];
-    if (!wiki || opps.length !== 2 || teamsData.length === 0) return;
-    let cancelled = false;
-    Promise.all(opps.map(async (o, i) => {
-      const team = o.opponent;
-      const detail = teamForOpponent(teamsData, team, i);
-      const template = team?.template || detail?.template;
-      if (!team?.name || !detail?.id || !template) return { name: team?.name || '', entries: [] };
-      try {
-        const res = await teamService.getTeamMatches(detail.id, wiki, template, team.name);
-        return { name: team.name, entries: teamForm(res.recent || [], team.name, match.match2id) };
-      } catch {
-        return { name: team.name, entries: [] };
-      }
-    })).then((r) => { if (!cancelled) setForms(r); });
-    return () => { cancelled = true; };
-  }, [match.wiki, match.match2id, match.opponents, teamsData]);
-
   if (!forms || forms.every((f) => f.entries.length === 0)) return null;
 
   return (
