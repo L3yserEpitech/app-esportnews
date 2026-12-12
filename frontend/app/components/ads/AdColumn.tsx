@@ -13,7 +13,9 @@ interface AdColumnProps {
   sticky?: boolean;
 }
 
-const SPOTS = ['sidebar-1', 'sidebar-2', 'sidebar-3'] as const;
+// sidebar-2 comes first: it is the AdSense block, and under a tall house banner
+// it sat below the first screen.
+const SPOTS = ['sidebar-2', 'sidebar-1', 'sidebar-3'] as const;
 
 // Right column, desktop only: three placements, each one a custom banner or an
 // AdSense unit (see AdSpot).

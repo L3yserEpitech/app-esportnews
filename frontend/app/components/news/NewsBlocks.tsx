@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import type { NewsItem } from '@/app/types';
@@ -6,6 +7,7 @@ import { articleHref } from '@/app/lib/articleUrl';
 import { authorDisplayName } from '@/app/lib/authors';
 import { buildNewsBlocks, type NewsBlock } from '@/app/lib/newsLayout';
 import RelativeDate from '../common/RelativeDate';
+import AdSpot from '../ads/AdSpot';
 import './newsBlocks.css';
 
 interface NewsBlocksProps {
@@ -149,12 +151,23 @@ function Row({ a, names }: { a: NewsItem; names?: Record<number, string> }) {
   );
 }
 
+// Mobile ad blocks, by the index of the block they follow (the side column is hidden there).
+const MOBILE_ADS: Record<number, 'news-mobile-1' | 'news-mobile-2'> = { 0: 'news-mobile-1', 2: 'news-mobile-2' };
+
 export default function NewsBlocks({ articles, page, gameNames }: NewsBlocksProps) {
   const blocks = buildNewsBlocks(articles, page);
   return (
     <div className="nb">
       {blocks.map((block, i) => {
-        if (block.kind === 'hero') return <Hero key="hero" block={block} names={gameNames} />;
+        const ad = i < blocks.length - 1 && MOBILE_ADS[i] && <AdSpot id={MOBILE_ADS[i]} className="my-6" />;
+        if (block.kind === 'hero') {
+          return (
+            <Fragment key="hero">
+              <Hero block={block} names={gameNames} />
+              {ad}
+            </Fragment>
+          );
+        }
         const { items, title } = block;
         const body =
           block.kind === 'big' ? (
@@ -169,10 +182,13 @@ export default function NewsBlocks({ articles, page, gameNames }: NewsBlocksProp
             <div className="nb-rows">{items.map((a) => <Row key={a.id} a={a} names={gameNames} />)}</div>
           );
         return (
-          <section key={`${block.kind}-${i}`}>
-            {title && <h2 className="nb-h">{title}</h2>}
-            {body}
-          </section>
+          <Fragment key={`${block.kind}-${i}`}>
+            <section>
+              {title && <h2 className="nb-h">{title}</h2>}
+              {body}
+            </section>
+            {ad}
+          </Fragment>
         );
       })}
     </div>

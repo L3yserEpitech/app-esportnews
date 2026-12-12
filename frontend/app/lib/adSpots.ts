@@ -8,9 +8,15 @@ export type AdSpotKey =
   | 'sidebar-2'
   | 'sidebar-3'
   | 'article-bottom'
+  | 'article-in-1'
+  | 'article-in-2'
   | 'mobile-1'
   | 'tournament-banner'
-  | 'tournament-mobile';
+  | 'tournament-mobile'
+  | 'tournament-rosters'
+  | 'tournament-news'
+  | 'news-mobile-1'
+  | 'news-mobile-2';
 
 export interface AdSpotDefinition {
   // The AdSense unit served when the back-office has not set another one.
@@ -31,9 +37,15 @@ export const AD_SPOTS: Record<AdSpotKey, AdSpotDefinition> = {
   'sidebar-2': { adsenseSlot: '2003405164', adsenseSize: { width: 300, height: 250 }, customFormat: '300x400', viewport: 'desktop' },
   'sidebar-3': { adsenseSlot: '1783913314', adsenseSize: { width: 300, height: 250 }, customFormat: '300x400', viewport: 'desktop' },
   'article-bottom': { adsenseSlot: '9690323498', adsenseSize: null, customFormat: '728x90', viewport: 'all' },
+  'article-in-1': { adsenseSlot: '6731443070', adsenseSize: null, customFormat: '300x250', viewport: 'all' },
+  'article-in-2': { adsenseSlot: '5348857450', adsenseSize: null, customFormat: '300x250', viewport: 'all' },
   'mobile-1': { adsenseSlot: '9470831648', adsenseSize: null, customFormat: '320x100', viewport: 'mobile' },
   'tournament-banner': { adsenseSlot: '7819606532', adsenseSize: null, customFormat: '728x90', viewport: 'desktop' },
   'tournament-mobile': { adsenseSlot: '4347265387', adsenseSize: null, customFormat: '300x250', viewport: 'mobile' },
+  'tournament-rosters': { adsenseSlot: '2792198066', adsenseSize: null, customFormat: '300x250', viewport: 'all' },
+  'tournament-news': { adsenseSlot: '6770971526', adsenseSize: null, customFormat: '300x250', viewport: 'all' },
+  'news-mobile-1': { adsenseSlot: '1646637350', adsenseSize: null, customFormat: '300x250', viewport: 'mobile' },
+  'news-mobile-2': { adsenseSlot: '1409612445', adsenseSize: null, customFormat: '300x250', viewport: 'mobile' },
 };
 
 // Tournament pages are built from Liquipedia data, so AdSense stays off them

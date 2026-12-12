@@ -194,6 +194,13 @@ export default function TournamentDetailPageClient({ tournamentId, wiki, initial
               const Section = SECTION_COMPONENTS[id];
               return (
                 <Fragment key={id}>
+                  {/* No block before a section that renders nothing: it would end the page. */}
+                  {id === 'rosters' && !!tournament.expected_roster?.length && (
+                    <AdSpot id="tournament-rosters" allowAdSense={adSenseAllowed} />
+                  )}
+                  {id === 'relatedNews' && relatedArticles.length > 0 && (
+                    <AdSpot id="tournament-news" allowAdSense={adSenseAllowed} />
+                  )}
                   <Section {...sectionProps} />
                   {id === 'bracket' && (
                     <>
