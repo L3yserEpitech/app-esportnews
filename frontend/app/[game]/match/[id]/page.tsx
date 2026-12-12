@@ -6,6 +6,7 @@ import { decodeRouteParam, matchIdFromSegment, matchSegment, matchTitleFromSegme
 import { failForCrawlers } from '../../../lib/crawlerFailure';
 import { DEFAULT_OG_IMAGE, unavailablePageMetadata } from '../../../lib/seoHelpers';
 import { brandTitle, matchDescription, matchTitle } from '../../../lib/seoTitles';
+import { isLowValueFinishedMatch } from '../../../lib/matchIndexing';
 import MatchDetailPageClient from '../../../match/_components/MatchDetailPageClient';
 import { MatchJsonLd } from '../../../components/seo/entityJsonLd';
 
@@ -92,6 +93,7 @@ export async function generateMetadata({ params }: MatchPageProps): Promise<Meta
         images: [DEFAULT_OG_IMAGE.url],
       },
       alternates: { canonical: matchUrl },
+      ...(isLowValueFinishedMatch(match) ? { robots: { index: false, follow: true } } : {}),
     };
   } catch (error) {
     console.error('Error generating metadata for match:', error);
