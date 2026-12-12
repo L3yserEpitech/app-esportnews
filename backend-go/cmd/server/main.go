@@ -332,6 +332,7 @@ func main() {
 	pollerCtx, pollerCancel := context.WithCancel(context.Background())
 	if cfg.LiquipediaPollerEnabled {
 		liquipediaPoller.Start(pollerCtx)
+		tournamentHandler.StartTournamentWarmer(pollerCtx)
 	} else {
 		logger.Warn("Liquipedia poller disabled (LIQUIPEDIA_POLLER_ENABLED=false) — no warmup/tickers, on-demand fetches only")
 	}
