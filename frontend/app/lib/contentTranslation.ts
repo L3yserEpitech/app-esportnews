@@ -17,4 +17,4 @@ export const TRANSLATION_LANGUAGES = 'en,es,de,it,ko';
 
 // Parts of the page that are already translated by next-intl or must stay as
 // they are (team and tournament names, ads, form fields).
-export const NO_TRANSLATE_SELECTOR = 'header, nav, footer, aside, select, #app-banner, ins.adsbygoogle, .ad-column';
+export const NO_TRANSLATE_SELECTOR = 'header, nav:not([aria-label="Fil d\'Ariane"]), footer, aside, select, #app-banner, ins.adsbygoogle, .ad-column';

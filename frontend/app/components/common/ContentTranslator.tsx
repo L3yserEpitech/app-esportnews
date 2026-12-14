@@ -70,12 +70,24 @@ function markUntranslatable() {
   });
 }
 
+// The widget reads this cookie when it starts and translates straight into it;
+// a value left by an earlier choice would otherwise win over ours.
+function setLanguageCookie(lang: string) {
+  const host = window.location.hostname;
+  const value = lang ? `/fr/${lang}` : '';
+  const expires = lang ? '' : '; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+  document.cookie = `googtrans=${value}; path=/${expires}`;
+  document.cookie = `googtrans=${value}; path=/; domain=${host}${expires}`;
+  document.cookie = `googtrans=${value}; path=/; domain=.${host.replace(/^www\./, '')}${expires}`;
+}
+
 function setLanguage(lang: string) {
   const combo = document.querySelector<HTMLSelectElement>('select.goog-te-combo');
-  if (!combo || combo.value === lang) return false;
+  if (!combo) return false;
+  if (combo.value === lang) return true;
   combo.value = lang;
   combo.dispatchEvent(new Event('change'));
-  return true;
+  return false;
 }
 
 // Translates the editorial pages (articles are written in French) when the
@@ -91,21 +103,27 @@ export default function ContentTranslator() {
     let cancelled = false;
     let tries = 0;
 
+    // Done once the widget holds the wanted language; until then keep checking,
+    // since it applies the cookie's language a moment after it starts.
     const apply = () => {
       if (cancelled) return;
       if (active) {
         markUntranslatable();
-        if (!setLanguage(target)) {
-          // The combo shows up a moment after the script runs.
-          if (!document.querySelector('select.goog-te-combo') && tries++ < 40) window.setTimeout(apply, 250);
+        if (!setLanguage(target) || tries < 8) {
+          if (tries++ < 40) window.setTimeout(apply, 250);
         }
       } else {
         setLanguage('');
       }
     };
 
-    if (active) loadWidget().then(apply).catch(() => {});
-    else apply();
+    if (active) {
+      setLanguageCookie(target);
+      loadWidget().then(apply).catch(() => {});
+    } else {
+      setLanguageCookie('');
+      apply();
+    }
 
     return () => {
       cancelled = true;
