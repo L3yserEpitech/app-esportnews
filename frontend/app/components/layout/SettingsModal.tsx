@@ -61,6 +61,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
               <option value="es">{t('layout.settings_modal.espanol')}</option>
               <option value="de">{t('layout.settings_modal.deutsch')}</option>
               <option value="it">{t('layout.settings_modal.italiano')}</option>
+              <option value="ko">{t('layout.settings_modal.coreen')}</option>
             </select>
           </div>
 

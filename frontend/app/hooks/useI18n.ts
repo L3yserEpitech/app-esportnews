@@ -12,7 +12,7 @@ export function useI18n() {
   const t = useTranslations();
   const [currentLocale, setCurrentLocale] = useState(() => getLanguagePreference());
 
-  const changeLanguage = useCallback((locale: 'fr' | 'en' | 'es' | 'de' | 'it') => {
+  const changeLanguage = useCallback((locale: 'fr' | 'en' | 'es' | 'de' | 'it' | 'ko') => {
     setLanguagePreference(locale);
     setCurrentLocale(locale);
     // Recharger la page pour appliquer les traductions

@@ -834,3 +834,8 @@ figure.af img { display: block; width: 100%; height: auto; margin: 0; border-rad
 .match-hero .mh-s2 { left: 20%; top: 0; width: 20%; height: 65%; background: linear-gradient(170deg, var(--mh-shard), transparent 75%); clip-path: polygon(0 0, 32% 0, 100% 100%); }
 .match-hero .mh-s3 { right: -6%; top: 0; width: 48%; height: 100%; background: linear-gradient(200deg, var(--mh-shard), transparent 72%); clip-path: polygon(30% 0, 100% 0, 100% 100%, 72% 100%, 0 14%); }
 .match-hero .mh-s4 { right: 14%; top: 12%; width: 30%; height: 88%; background: linear-gradient(180deg, var(--mh-shard-accent), transparent 75%); clip-path: polygon(0 0, 14% 0, 100% 100%, 62% 100%); }
+
+/* Google's translation widget: keep its machinery out of sight. */
+.goog-te-banner-frame, .goog-te-balloon-frame, #goog-gt-tt, .goog-tooltip, iframe.skiptranslate { display: none !important; }
+body { top: 0 !important; }
+.goog-text-highlight { background: none !important; box-shadow: none !important; }

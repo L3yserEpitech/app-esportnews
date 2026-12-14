@@ -70,6 +70,7 @@ const getDayName = (date: Date, locale: string): string => {
     es: ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'],
     de: ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'],
     it: ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'],
+    ko: ['일', '월', '화', '수', '목', '금', '토'],
   };
   const lang = locale.substring(0, 2);
   return (dayNames[lang] || dayNames['en'])[date.getDay()];

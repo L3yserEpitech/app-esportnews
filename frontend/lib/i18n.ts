@@ -8,6 +8,7 @@ import enMessages from '@/public/locales/en.json';
 import esMessages from '@/public/locales/es.json';
 import deMessages from '@/public/locales/de.json';
 import itMessages from '@/public/locales/it.json';
+import koMessages from '@/public/locales/ko.json';
 
 export const messages = {
   fr: frMessages,
@@ -15,6 +16,7 @@ export const messages = {
   es: esMessages,
   de: deMessages,
   it: itMessages,
+  ko: koMessages,
 };
 
 export function getMessages(locale?: string) {

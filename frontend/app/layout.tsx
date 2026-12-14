@@ -81,6 +81,7 @@ export default function RootLayout({
     es: 'es',
     de: 'de',
     it: 'it',
+    ko: 'ko',
   };
 
   return (
