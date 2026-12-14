@@ -179,6 +179,16 @@ export default function PolitiqueConfidentialitePage() {
               </div>
 
               <div>
+                <h3 className="text-lg font-semibold text-white mb-2">Traduction des actus et articles :</h3>
+                <ul className="list-disc list-inside ml-2 space-y-1">
+                  <li><strong className="text-white">Google Traduction (Google Ireland Limited) :</strong> quand vous choisissez une langue autre que le français, le texte des actus et articles affichés est envoyé à Google pour être traduit dans votre navigateur. Google dépose un cookie (<span className="font-mono text-xs">googtrans</span>) qui mémorise la langue choisie. Rien n'est envoyé à Google pour les visiteurs qui lisent le site en français.</li>
+                </ul>
+                <p className="text-sm text-gray-400 mt-2">
+                  Aucune donnée de votre compte n'est transmise à Google dans ce cadre.
+                </p>
+              </div>
+
+              <div>
                 <h3 className="text-lg font-semibold text-white mb-2">Régie publicitaire :</h3>
                 <ul className="list-disc list-inside ml-2 space-y-1">
                   <li><strong className="text-white">Google AdSense (Google Ireland Limited) :</strong> diffuse une partie des publicités du site. Avec votre consentement, Google et ses partenaires publicitaires déposent des cookies et utilisent des données de navigation (pages vues, adresse IP, identifiants de cookie) pour diffuser et mesurer les annonces, et pour les personnaliser.</li>

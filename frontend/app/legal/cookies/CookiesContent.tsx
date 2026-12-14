@@ -283,6 +283,16 @@ export default function CookiesContent() {
                         <td className="py-3 px-4 text-gray-400">90 jours</td>
                       </tr>
                       <tr>
+                        <td className="py-3 px-4 font-mono text-xs text-gray-400">esport_language</td>
+                        <td className="py-3 px-4">Mémorisation de la langue du site choisie</td>
+                        <td className="py-3 px-4 text-gray-400">1 an</td>
+                      </tr>
+                      <tr>
+                        <td className="py-3 px-4 font-mono text-xs text-gray-400">googtrans</td>
+                        <td className="py-3 px-4">Traduction des actus et articles dans la langue choisie (Google Traduction, déposé uniquement si vous lisez le site dans une autre langue que le français)</td>
+                        <td className="py-3 px-4 text-gray-400">Session</td>
+                      </tr>
+                      <tr>
                         <td className="py-3 px-4 font-mono text-xs text-gray-400">notification_settings</td>
                         <td className="py-3 px-4">Préférences de notifications (matchs, articles, news)</td>
                         <td className="py-3 px-4 text-gray-400">1 an</td>
