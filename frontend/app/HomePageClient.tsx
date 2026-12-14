@@ -209,7 +209,7 @@ export default function HomePageClient({ initialArticles, editorial }: HomePageC
 
             {/* Section Meilleurs matchs du jour */}
             {(isLoadingMatches || memoizedBestMatches.length > 0) && (
-              <section aria-labelledby="best-matches">
+              <section aria-labelledby="best-matches" data-no-translate>
                 <div className="flex items-center gap-3 mb-3">
                   <Star className="w-3.5 h-3.5 text-[var(--color-tier-s)]" />
                   <span id="best-matches" className="text-sm font-semibold text-[var(--color-text-secondary)]">
@@ -267,7 +267,9 @@ export default function HomePageClient({ initialArticles, editorial }: HomePageC
             )}
 
             {/* Section Tournois en cours */}
-            <RunningTournaments />
+            <div data-no-translate>
+              <RunningTournaments />
+            </div>
           </div>
 
           {/* Colonne publicitaire (desktop uniquement) */}
