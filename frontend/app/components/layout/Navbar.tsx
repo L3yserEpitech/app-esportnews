@@ -5,7 +5,9 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useAuth } from '@/app/contexts/AuthContext';
-import { Gamepad2, User, LogOut, Settings } from 'lucide-react';
+import { Gamepad2, User, LogOut, Settings, Globe, Moon, Sun } from 'lucide-react';
+import { usePreferencesContext } from '@/app/contexts/PreferencesContext';
+import { Language } from '@/lib/preferences';
 import MobileGameSelector from '../games/MobileGameSelector';
 import SettingsModal from './SettingsModal';
 import DynamicLogo from '../common/DynamicLogo';
@@ -34,6 +36,7 @@ const Navbar: React.FC<NavbarProps> = ({
   const [isMobileGameSelectorOpen, setIsMobileGameSelectorOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isSettingsMenuOpen, setIsSettingsMenuOpen] = useState(false);
+  const { preferences, updateLanguage, updateTheme } = usePreferencesContext();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -303,7 +306,7 @@ const Navbar: React.FC<NavbarProps> = ({
         borderTopColor: 'var(--color-border-primary)',
       }} className={`
         md:hidden overflow-hidden transition-all duration-500 ease-out border-t
-        ${isMobileMenuOpen ? 'max-h-[500px] opacity-100' : 'max-h-0 opacity-0'}
+        ${isMobileMenuOpen ? 'max-h-[720px] opacity-100' : 'max-h-0 opacity-0'}
       `}>
           <div className="px-4 py-3 space-y-2">
             {navLinks.map((link) => (
@@ -325,6 +328,50 @@ const Navbar: React.FC<NavbarProps> = ({
                 {link.label}
               </Link>
             ))}
+
+
+            {/* Mobile : langue et thème */}
+            <div style={{ borderTopColor: 'var(--color-border-primary)', color: 'var(--color-text-secondary)' }} className="pt-2 border-t">
+              <div className="flex items-center justify-between px-3 min-h-[48px]">
+                <span className="flex items-center space-x-3 text-base font-medium">
+                  <Globe className="w-5 h-5" />
+                  <span>{t('layout.settings_modal.langue')}</span>
+                </span>
+                <select
+                  aria-label={t('layout.settings_modal.langue')}
+                  value={preferences.language}
+                  onChange={(e) => {
+                    updateLanguage(e.target.value as Language);
+                    setTimeout(() => window.location.reload(), 300);
+                  }}
+                  style={{ backgroundColor: 'var(--color-bg-secondary)', color: 'var(--color-text-primary)', borderColor: 'var(--color-border-primary)' }}
+                  className="h-10 px-2 text-base border rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500"
+                >
+                  <option value="fr">{t('layout.settings_modal.francais')}</option>
+                  <option value="en">{t('layout.settings_modal.english')}</option>
+                  <option value="es">{t('layout.settings_modal.espanol')}</option>
+                  <option value="de">{t('layout.settings_modal.deutsch')}</option>
+                  <option value="it">{t('layout.settings_modal.italiano')}</option>
+                  <option value="ko">{t('layout.settings_modal.coreen')}</option>
+                </select>
+              </div>
+              <div className="flex items-center justify-between px-3 min-h-[48px]">
+                <span className="flex items-center space-x-3 text-base font-medium">
+                  {preferences.theme === 'light' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+                  <span>{preferences.theme === 'light' ? t('layout.settings_modal.clair') : t('layout.settings_modal.sombre')}</span>
+                </span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={preferences.theme !== 'light'}
+                  aria-label={t('layout.settings_modal.sombre')}
+                  onClick={() => updateTheme(preferences.theme === 'dark' ? 'light' : 'dark')}
+                  className={`relative inline-flex items-center h-6 w-11 rounded-full transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-pink-500 ${preferences.theme === 'light' ? 'bg-gray-400' : 'bg-pink-600'}`}
+                >
+                  <span className={`inline-block w-4 h-4 transform bg-white rounded-full transition-transform duration-300 ${preferences.theme === 'light' ? 'translate-x-1' : 'translate-x-6'}`} />
+                </button>
+              </div>
+            </div>
 
             {/* Mobile Authentication */}
             <div style={{ borderTopColor: 'var(--color-border-primary)' }} className="pt-3 border-t">
