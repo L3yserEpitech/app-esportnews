@@ -144,6 +144,34 @@ export default function MagazineReader() {
     }
   }, [intro]);
 
+  const view = useRef({ zoom: 1, pan: { x: 0, y: 0 } });
+  view.current = { zoom, pan };
+
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const { zoom: z, pan: p } = view.current;
+      const next = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
+      if (next === z) return;
+      if (next === MIN_ZOOM) {
+        setZoom(1);
+        setPan({ x: 0, y: 0 });
+        return;
+      }
+      const r = stage.getBoundingClientRect();
+      const cx = e.clientX - (r.left + r.width / 2);
+      const cy = e.clientY - (r.top + r.height / 2);
+      const qx = (cx - p.x) / z;
+      const qy = (cy - p.y) / z;
+      setZoom(next);
+      setPan({ x: cx - qx * next, y: cy - qy * next });
+    };
+    stage.addEventListener('wheel', onWheel, { passive: false });
+    return () => stage.removeEventListener('wheel', onWheel);
+  }, []);
+
   const applyZoom = useCallback((z: number) => {
     const next = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
     setZoom(next);
@@ -251,7 +279,6 @@ export default function MagazineReader() {
               if (drag.current) setPan({ x: e.clientX - drag.current.x, y: e.clientY - drag.current.y });
             }}
             onPointerUp={() => (drag.current = null)}
-            onWheel={(e) => applyZoom(zoom - Math.sign(e.deltaY) * 0.25)}
           />
         )}
 
