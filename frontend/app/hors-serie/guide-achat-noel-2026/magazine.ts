@@ -10,6 +10,8 @@ export const MAG = {
   cover: '/hors-serie/guide-achat-noel-2026/cover-small.webp',
   seenKey: 'esn_hs_noel26_seen',
   fromTagKey: 'esn_hs_noel26_from_tag',
+  // Commande de la version papier (boutique Parnasse Edition).
+  paperUrl: 'https://parnasse-edition.com/esport-news/',
 };
 
 export const pageSrc = (n: number) => `${MAG.dir}/p${String(n).padStart(2, '0')}.webp`;

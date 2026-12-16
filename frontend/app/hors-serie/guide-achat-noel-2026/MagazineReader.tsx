@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PageFlip } from 'page-flip';
-import { ChevronLeft, ChevronRight, ChevronsLeft, Maximize2, Minus, Plus } from 'lucide-react';
+import Link from 'next/link';
+import { BookOpen, ChevronLeft, ChevronRight, ChevronsLeft, Lock, Maximize2, Minus, Plus } from 'lucide-react';
+import { useAuth } from '../../contexts/AuthContext';
 import { MAG, pageSrc } from './magazine';
 
 const N = MAG.pages;
@@ -18,6 +20,10 @@ function readFlag(key: string, store: 'local' | 'session') {
 }
 
 export default function MagazineReader() {
+  const { isAuthenticated, isLoading: authLoading } = useAuth();
+  const locked = !authLoading && !isAuthenticated;
+  const lockedRef = useRef(false);
+  lockedRef.current = locked || authLoading;
   const stageRef = useRef<HTMLDivElement>(null);
   const zoomRef = useRef<HTMLDivElement>(null);
   const flipRef = useRef<PageFlip | null>(null);
@@ -79,6 +85,11 @@ export default function MagazineReader() {
       flip.loadFromHTML(book.querySelectorAll<HTMLElement>('.mag-page'));
       flip.on('flip', (e) => {
         const i = Number(e.data);
+        // Sans compte, on reste sur la couverture (glisser une page compris).
+        if (lockedRef.current && i !== 0) {
+          setTimeout(() => flipRef.current?.turnToPage(0), 0);
+          return;
+        }
         setIndex(i);
         try {
           history.replaceState(null, '', `#p${i + 1}`);
@@ -125,16 +136,20 @@ export default function MagazineReader() {
     };
   }, []);
 
+  useEffect(() => {
+    if (locked && flipRef.current && flipRef.current.getCurrentPageIndex() !== 0) flipRef.current.turnToPage(0);
+  }, [locked, index]);
+
   // Animation d'ouverture : la couverture arrive, s'ouvre, puis le magazine est ouvert.
   useEffect(() => {
     if (intro === 'arrive') {
-      const t = setTimeout(() => setIntro('open'), 1300);
+      const t = setTimeout(() => setIntro(lockedRef.current ? 'out' : 'open'), 1300);
       return () => clearTimeout(t);
     }
     if (intro === 'open') {
       const t = setTimeout(() => {
         setIntro('out');
-        flipRef.current?.flipNext();
+        if (!lockedRef.current) flipRef.current?.flipNext();
       }, 800);
       return () => clearTimeout(t);
     }
@@ -180,7 +195,7 @@ export default function MagazineReader() {
 
   const go = useCallback(
     (dir: 1 | -1) => {
-      if (zoom > 1) return;
+      if (zoom > 1 || lockedRef.current) return;
       if (dir > 0) flipRef.current?.flipNext();
       else flipRef.current?.flipPrev();
     },
@@ -225,6 +240,16 @@ export default function MagazineReader() {
           <span className="text-[#F22E62]">Hors-série</span> · {MAG.title} · Noël 2026
         </p>
         <span className="flex-1" />
+        <a
+          href={MAG.paperUrl}
+          target="_blank"
+          rel="noopener"
+          className={`${btn} gap-2 text-sm font-semibold`}
+        >
+          <BookOpen size={18} />
+          <span className="hidden sm:inline">Commander la version papier</span>
+          <span className="sm:hidden">Version papier</span>
+        </a>
         <button
           type="button"
           className={btn}
@@ -286,11 +311,40 @@ export default function MagazineReader() {
           type="button"
           aria-label="Page suivante"
           onClick={() => go(1)}
-          disabled={atEnd || zoom > 1}
+          disabled={atEnd || zoom > 1 || locked}
           className="absolute right-4 top-1/2 z-10 hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-[#091626]/85 text-white transition-colors hover:bg-[#F22E62] disabled:opacity-0 md:flex"
         >
           <ChevronRight size={26} />
         </button>
+
+        {locked && intro === 'off' && (
+          <div className="absolute inset-0 z-20 flex items-end justify-center bg-gradient-to-t from-[#060B13] via-[#060B13]/70 to-transparent p-4 sm:items-center sm:bg-[#060B13]/60">
+            <div className="w-full max-w-md rounded-xl border border-[#22324f] bg-[#091626] p-6 text-center shadow-2xl">
+              <Lock className="mx-auto mb-3 text-[#F22E62]" size={28} />
+              <h2 className="text-xl font-bold text-white">Lis le guide d&apos;achat gratuitement</h2>
+              <p className="mt-2 text-[15px] leading-relaxed text-[#B7C0CF]">
+                Connecte-toi ou crée ton compte Esport News, c&apos;est gratuit, pour feuilleter les {N} pages du hors-série.
+              </p>
+              <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:justify-center">
+                <Link
+                  href={`/auth/register?redirect=${encodeURIComponent(MAG.path)}`}
+                  className="inline-flex h-11 items-center justify-center rounded-md bg-[#F22E62] px-5 font-semibold text-white hover:bg-[#d91f52]"
+                >
+                  Créer mon compte
+                </Link>
+                <Link
+                  href={`/auth/login?redirect=${encodeURIComponent(MAG.path)}`}
+                  className="inline-flex h-11 items-center justify-center rounded-md border border-[#22324f] px-5 font-semibold text-white hover:border-[#F22E62]"
+                >
+                  Se connecter
+                </Link>
+              </div>
+              <a href={MAG.paperUrl} target="_blank" rel="noopener" className="mt-4 inline-block text-sm text-[#8C97AB] underline-offset-2 hover:text-white hover:underline">
+                Ou commander la version papier
+              </a>
+            </div>
+          </div>
+        )}
 
         {intro !== 'off' && (
           <div
@@ -316,7 +370,7 @@ export default function MagazineReader() {
         <span className="min-w-[124px] text-center text-sm tabular-nums text-[#8C97AB]" aria-live="polite">
           {label}
         </span>
-        <button type="button" className={btn} aria-label="Page suivante" onClick={() => go(1)} disabled={atEnd}>
+        <button type="button" className={btn} aria-label="Page suivante" onClick={() => go(1)} disabled={atEnd || locked}>
           <ChevronRight size={18} />
         </button>
         <span className="mx-1 h-6 w-px bg-[#22324f]" />

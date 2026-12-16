@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { redirectFromLocation, withRedirect } from '../../lib/authRedirect';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -12,6 +13,8 @@ import { useHydrated } from '@/app/hooks/useHydrated';
 
 export default function RegisterPage() {
   const router = useRouter();
+  const [loginHref, setLoginHref] = useState('/auth/login');
+  useEffect(() => setLoginHref(withRedirect('/auth/login')), []);
   const t = useTranslations();
   // Avant l'hydratation, le formulaire partirait en envoi natif, sans handleSubmit.
   const hydrated = useHydrated();
@@ -117,7 +120,7 @@ export default function RegisterPage() {
       
       await signup(signupData);
 
-      router.push('/');
+      router.push(redirectFromLocation());
     } catch (error) {
       setErrors(prev => ({
         ...prev,
@@ -399,7 +402,7 @@ export default function RegisterPage() {
               <p className="text-text-secondary text-sm">
                 {t('pages.register.vous_avez_compte')}{' '}
                 <Link
-                  href="/auth/login"
+                  href={loginHref}
                   className="text-[#F22E62] hover:text-[#F22E62]/80 font-semibold transition-colors"
                 >
                   {t('pages.register.se_connecter')}
