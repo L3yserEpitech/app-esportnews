@@ -16,6 +16,7 @@ import { advertisementService } from './services/advertisementService';
 import { articleService } from './services/articleService';
 import { useGame } from './contexts/GameContext';
 import HomeEditorial from './components/home/HomeEditorial';
+import HorsSerieTag from './components/home/HorsSerieTag';
 import { buildHomeSectionsFromLatest, type HomeSections } from './lib/homeSections';
 
 const formatDateToYYYYMMDD = (date: Date): string => {
@@ -184,6 +185,7 @@ export default function HomePageClient({ initialArticles, editorial }: HomePageC
 
   return (
     <div className="min-h-screen bg-primary-900 text-text-primary transition-colors duration-200">
+      <HorsSerieTag />
       {/* Banderole de sélection des jeux - Desktop uniquement */}
       <GameSelector
         games={games}
