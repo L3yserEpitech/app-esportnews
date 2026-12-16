@@ -321,9 +321,9 @@ export default function MagazineReader() {
           <div className="absolute inset-0 z-20 flex items-end justify-center bg-gradient-to-t from-[#060B13] via-[#060B13]/70 to-transparent p-4 sm:items-center sm:bg-[#060B13]/60">
             <div className="w-full max-w-md rounded-xl border border-[#22324f] bg-[#091626] p-6 text-center shadow-2xl">
               <Lock className="mx-auto mb-3 text-[#F22E62]" size={28} />
-              <h2 className="text-xl font-bold text-white">Lis le guide d&apos;achat gratuitement</h2>
+              <h2 className="text-xl font-bold text-white">Tous les meilleurs cadeaux gaming de Noël, ici</h2>
               <p className="mt-2 text-[15px] leading-relaxed text-[#B7C0CF]">
-                Connecte-toi ou crée ton compte Esport News, c&apos;est gratuit, pour feuilleter les {N} pages du hors-série.
+                {N} pages de sélections et de prix, marque par marque. Crée ton compte gratuit et feuillette le guide tout de suite.
               </p>
               <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:justify-center">
                 <Link
