@@ -7,7 +7,7 @@ module.exports = {
   expo: {
     name: "Esport News",
     slug: "esportnews",
-    version: "1.1.2",
+    version: "1.2.0",
     orientation: "portrait",
     icon: "./assets/icon.png",
     userInterfaceStyle: "light",
@@ -18,6 +18,9 @@ module.exports = {
       bundleIdentifier: "com.esportnews-app.mobile",
       infoPlist: {
         ITSAppUsesNonExemptEncryption: false,
+        // L'App Store affiche les langues déclarées ici : sans elles, la fiche indique « Anglais ».
+        CFBundleDevelopmentRegion: "fr",
+        CFBundleLocalizations: ["fr", "en", "es", "de", "it"],
         UIBackgroundModes: ["remote-notification"],
         GADApplicationIdentifier: process.env.ADMOB_IOS_APP_ID || "ca-app-pub-4019532498018851~9375398922",
         SKAdNetworkItems: [
@@ -125,7 +128,7 @@ module.exports = {
         // pas Android.
         "expo-splash-screen",
         {
-          backgroundColor: "#000000",
+          backgroundColor: "#060B13",
           image: "./assets/splash-blank.png"
         }
       ]

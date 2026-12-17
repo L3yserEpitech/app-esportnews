@@ -11,6 +11,7 @@ import { LocaleProvider } from '@/contexts/LocaleContext';
 import { AdProvider } from '@/contexts/AdContext';
 import { SubscriptionProvider } from '@/contexts/SubscriptionContext';
 import SplashAnimation from '@/components/SplashAnimation';
+import { recordLaunch } from '@/utils/reviewPrompt';
 import { theme } from '@/constants/theme';
 import mobileAds from 'react-native-google-mobile-ads';
 import { requestTrackingPermissionsAsync } from 'expo-tracking-transparency';
@@ -22,6 +23,10 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
   const [splashDone, setSplashDone] = useState(false);
+
+  useEffect(() => {
+    recordLaunch();
+  }, []);
 
   // Request ATT on iOS, then initialize AdMob
   useEffect(() => {

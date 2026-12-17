@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { maybeAskForReview } from '@/utils/reviewPrompt';
 import {
   View,
   StyleSheet,
@@ -40,6 +41,13 @@ export default function ArticleDetailScreen() {
     skipIfSubscribed: true,
     isSubscribed,
   });
+
+  // Après 15 s de lecture, demander une note si le lecteur est éligible.
+  useEffect(() => {
+    if (!article) return;
+    const t = setTimeout(maybeAskForReview, 15000);
+    return () => clearTimeout(t);
+  }, [article]);
 
   useEffect(() => {
     const fetchArticle = async () => {
