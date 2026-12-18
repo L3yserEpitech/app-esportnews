@@ -513,6 +513,7 @@ func (p *LiquipediaPoller) pollGame(ctx context.Context, acronym, wiki string) {
 		lastRefresh[name] = time.Now()
 	}
 
+	prio := PriorityLane(ctx)
 	for {
 		select {
 		case <-ctx.Done():
@@ -520,38 +521,38 @@ func (p *LiquipediaPoller) pollGame(ctx context.Context, acronym, wiki string) {
 
 		case <-tickerRunning.C:
 			if shouldRefresh("matches_running", PollIntervalMatchesRunning) {
-				p.refreshMatchesRunning(ctx, wiki)
-				p.refreshMatchesRecent(ctx, wiki)
+				p.refreshMatchesRunning(prio, wiki)
+				p.refreshMatchesRecent(prio, wiki)
 				markRefreshed("matches_running")
 			}
 
 		case <-tickerUpcoming.C:
 			if shouldRefresh("matches_upcoming", PollIntervalMatchesUpcoming) {
-				p.refreshMatchesUpcoming(ctx, wiki)
+				p.refreshMatchesUpcoming(prio, wiki)
 				markRefreshed("matches_upcoming")
 			}
 
 		case <-tickerPast.C:
 			if shouldRefresh("matches_past", PollIntervalMatchesPast) {
-				p.refreshMatchesPast(ctx, wiki)
+				p.refreshMatchesPast(prio, wiki)
 				markRefreshed("matches_past")
 			}
 
 		case <-tickerTourRunning.C:
 			if shouldRefresh("tournaments_running", PollIntervalTournamentsRunning) {
-				p.refreshTournamentsRunning(ctx, wiki)
+				p.refreshTournamentsRunning(prio, wiki)
 				markRefreshed("tournaments_running")
 			}
 
 		case <-tickerTourUpcoming.C:
 			if shouldRefresh("tournaments_upcoming", PollIntervalTournamentsUpcoming) {
-				p.refreshTournamentsUpcoming(ctx, wiki)
+				p.refreshTournamentsUpcoming(prio, wiki)
 				markRefreshed("tournaments_upcoming")
 			}
 
 		case <-tickerTourFinished.C:
 			if shouldRefresh("tournaments_finished", PollIntervalTournamentsFinished) {
-				p.refreshTournamentsFinished(ctx, wiki)
+				p.refreshTournamentsFinished(prio, wiki)
 				markRefreshed("tournaments_finished")
 			}
 		}
@@ -593,21 +594,22 @@ func (p *LiquipediaPoller) consumeDirtyFlags(ctx context.Context) {
 				}).Info("[DIRTY] Consuming dirty flags — triggering targeted refresh")
 
 				now := time.Now()
+				prio := PriorityLane(ctx)
 				if flags.MatchesRunning && p.dirtyGate.Allow(wiki, "matches_running", DirtyCooldownMatchesRunning, now) {
 					go func(w string) {
-						p.refreshMatchesRunning(ctx, w)
-						p.refreshMatchesRecent(ctx, w)
+						p.refreshMatchesRunning(prio, w)
+						p.refreshMatchesRecent(prio, w)
 					}(wiki)
 				}
 				if flags.MatchesUpcoming && p.dirtyGate.Allow(wiki, "matches_upcoming", DirtyCooldownMatchesUpcoming, now) {
-					go p.refreshMatchesUpcoming(ctx, wiki)
+					go p.refreshMatchesUpcoming(prio, wiki)
 				}
 				if flags.MatchesPast && p.dirtyGate.Allow(wiki, "matches_past", DirtyCooldownMatchesPast, now) {
-					go p.refreshMatchesPast(ctx, wiki)
+					go p.refreshMatchesPast(prio, wiki)
 				}
 				if flags.Tournaments && p.dirtyGate.Allow(wiki, "tournaments", DirtyCooldownTournaments, now) {
-					go p.refreshTournamentsRunning(ctx, wiki)
-					go p.refreshTournamentsUpcoming(ctx, wiki)
+					go p.refreshTournamentsRunning(prio, wiki)
+					go p.refreshTournamentsUpcoming(prio, wiki)
 				}
 				if flags.Teams {
 					// Team edits (namespace -10) don't need an API refetch — just
