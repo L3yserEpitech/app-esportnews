@@ -43,6 +43,7 @@ export default function TournamentDetailScreen() {
   const [matches, setMatches] = useState<PandaMatch[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [slow, setSlow] = useState(false);
 
   const { isSubscribed } = useSubscription();
   const { showAd } = useAdPopup({ skipIfSubscribed: true, isSubscribed });
@@ -51,8 +52,21 @@ export default function TournamentDetailScreen() {
     if (!id) return;
     setLoading(true);
     setError(null);
+    setSlow(false);
     try {
-      const data = await tournamentService.getTournamentById(Number(id), wikiParam);
+      // Un tournoi que personne n'a ouvert récemment peut mettre plus de 20 s à
+      // charger côté serveur : on réessaie deux fois avant d'abandonner.
+      let data: PandaTournament | null = null;
+      for (let attempt = 0; ; attempt++) {
+        try {
+          data = await tournamentService.getTournamentById(Number(id), wikiParam);
+          break;
+        } catch (err) {
+          if (attempt >= 2) throw err;
+          setSlow(true);
+          await new Promise(resolve => setTimeout(resolve, 2000 * (attempt + 1)));
+        }
+      }
       if (!data) {
         setError('Tournoi introuvable');
         return;
@@ -64,7 +78,7 @@ export default function TournamentDetailScreen() {
       // 143 sur un LCK — avant même que l'écran ne s'affiche.
       setMatches(dedupeMatches(data.matches ?? []));
     } catch {
-      setError('Erreur lors du chargement du tournoi');
+      setError('Le tournoi met du temps à charger.');
     } finally {
       setLoading(false);
     }
@@ -80,7 +94,9 @@ export default function TournamentDetailScreen() {
     return (
       <View style={[styles.container, styles.center]}>
         <ActivityIndicator size="large" color={COLORS.primary} />
-        <Text style={styles.loadingText}>Synchronisation du tournoi...</Text>
+        <Text style={styles.loadingText}>
+          {slow ? 'Le tournoi met un peu de temps à charger…' : 'Chargement du tournoi…'}
+        </Text>
       </View>
     );
   }
@@ -90,6 +106,11 @@ export default function TournamentDetailScreen() {
       <View style={[styles.container, styles.center]}>
         <MaterialCommunityIcons name="trophy-broken" size={64} color={COLORS.error} />
         <Text style={styles.errorText}>{error || 'Introuvable'}</Text>
+        {error !== 'Tournoi introuvable' && (
+          <Pressable onPress={loadTournament} style={[styles.backLink, styles.retryButton]}>
+            <Text style={styles.backLinkText}>Réessayer</Text>
+          </Pressable>
+        )}
         <Pressable onPress={() => router.back()} style={styles.backLink}>
           <Text style={styles.backLinkText}>Retourner à la liste</Text>
         </Pressable>
@@ -224,6 +245,9 @@ const styles = StyleSheet.create({
     fontSize: 16,
     marginVertical: 20,
     fontWeight: '700',
+  },
+  retryButton: {
+    marginBottom: 12,
   },
   backLink: {
     padding: 12,

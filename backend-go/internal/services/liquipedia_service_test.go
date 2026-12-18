@@ -312,3 +312,40 @@ func TestRequestBudgetWarnsOnceWhenCrossingEightyPercent(t *testing.T) {
 	}
 	require.True(t, b.RecordRequest(), "warns again after the hourly reset")
 }
+
+func TestTournamentDetailServesStaleAtOnceAndRefreshesBehind(t *testing.T) {
+	release := make(chan struct{})
+	var calls atomic.Int32
+	svc, mr := newTestService(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		<-release // Liquipedia is slow
+		_, _ = w.Write([]byte(`{"result":[{"pagename":"new"}]}`))
+	}))
+	key := "liq:tournament:matches:valorant:Test"
+	require.NoError(t, mr.Set(cache.StaleKey(key), `{"result":[{"pagename":"old"}]}`))
+
+	start := time.Now()
+	data, err := svc.MakeRequest(context.Background(), "valorant", "match", url.Values{"limit": {"1"}}, key, TTLTournamentDetail)
+	require.NoError(t, err)
+	require.Contains(t, string(data), "old")
+	require.Less(t, time.Since(start), 500*time.Millisecond, "the visitor must not wait for Liquipedia")
+
+	close(release)
+	require.Eventually(t, func() bool { return mr.Exists(key) }, 5*time.Second, 20*time.Millisecond)
+	fresh, _ := mr.Get(key)
+	require.Contains(t, fresh, "new")
+	require.Equal(t, int32(1), calls.Load())
+	ttl := mr.TTL(cache.StaleKey(key))
+	require.Greater(t, ttl, TTLStale, "a tournament detail keeps its copy 24 h")
+}
+
+func TestOtherKeysStillWaitForFreshData(t *testing.T) {
+	svc, mr := newTestService(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"result":[{"pagename":"new"}]}`))
+	}))
+	key := "liq:match:valorant:x"
+	require.NoError(t, mr.Set(cache.StaleKey(key), `{"result":[{"pagename":"old"}]}`))
+	data, err := svc.MakeRequest(context.Background(), "valorant", "match", nil, key, time.Minute)
+	require.NoError(t, err)
+	require.Contains(t, string(data), "new")
+}

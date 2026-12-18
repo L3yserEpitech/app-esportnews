@@ -114,11 +114,10 @@ class TournamentService {
       return response.data;
     } catch (error: any) {
       console.error('❌ Error fetching tournament:', error.message || error);
-      if (error.response) {
-        console.error('Response status:', error.response.status);
-        console.error('Response data:', error.response.data);
-      }
-      return null;
+      // Seul un 404 dit que le tournoi n'existe pas. Un 503 ou une coupure veut
+      // dire « lent » : l'écran réessaie au lieu d'afficher « introuvable ».
+      if (error.response?.status === 404) return null;
+      throw error;
     }
   }
 
