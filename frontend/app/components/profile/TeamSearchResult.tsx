@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ChevronDown, ChevronUp, MapPin, Star } from 'lucide-react';
 import { Team } from '@/app/services/teamService';
 import Image from 'next/image';
+import { pickThemeLogo, useIsDarkTheme } from '@/app/hooks/useIsDarkTheme';
 
 interface TeamSearchResultProps {
   team: Team;
@@ -19,6 +20,8 @@ export default function TeamSearchResult({
   isLoading = false
 }: TeamSearchResultProps) {
   const [isExpanded, setIsExpanded] = useState(false);
+  const isDark = useIsDarkTheme();
+  const logo = pickThemeLogo(isDark, team.image_url, team.dark_mode_image_url);
 
   const handleStarClick = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -37,9 +40,9 @@ export default function TeamSearchResult({
         >
           {/* Logo de l'équipe */}
           <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-white/5 flex items-center justify-center overflow-hidden flex-shrink-0">
-            {team.image_url ? (
+            {logo ? (
               <Image
-                src={team.image_url}
+                src={logo}
                 alt={team.name}
                 width={48}
                 height={48}

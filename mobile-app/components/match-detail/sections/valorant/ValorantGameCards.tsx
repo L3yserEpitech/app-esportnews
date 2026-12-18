@@ -13,7 +13,7 @@ import { Text } from 'react-native-paper';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { imageUrl } from '@/utils/imageUrl';
+import { imageUrl, pickTeamLogo } from '@/utils/imageUrl';
 import { COLORS } from '@/constants/colors';
 import { spacing, borderRadius } from '@/constants/theme';
 import type { PandaMatch, PandaGame, PandaParticipant, PandaTeam } from '@/types';
@@ -341,7 +341,7 @@ export function ValorantGameBlock({ match, game }: { match: PandaMatch; game: Pa
                 columns={VALORANT_COLUMNS}
                 characterIcon={valorantAgentIcon}
                 teamLabel={home?.acronym || home?.name || '-'}
-                teamLogo={home?.image_url}
+                teamLogo={pickTeamLogo(home)}
                 sortBy={acsSort}
               />
               <Scoreboard
@@ -349,7 +349,7 @@ export function ValorantGameBlock({ match, game }: { match: PandaMatch; game: Pa
                 columns={VALORANT_COLUMNS}
                 characterIcon={valorantAgentIcon}
                 teamLabel={away?.acronym || away?.name || '-'}
-                teamLogo={away?.image_url}
+                teamLogo={pickTeamLogo(away)}
                 sortBy={acsSort}
               />
             </View>

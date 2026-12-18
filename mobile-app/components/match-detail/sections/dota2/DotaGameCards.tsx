@@ -14,7 +14,7 @@ import { Text } from 'react-native-paper';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { imageUrl } from '@/utils/imageUrl';
+import { imageUrl, pickTeamLogo } from '@/utils/imageUrl';
 import { COLORS } from '@/constants/colors';
 import { spacing, borderRadius } from '@/constants/theme';
 import type { PandaMatch, PandaGame, PandaParticipant, PandaTeam } from '@/types';
@@ -548,7 +548,7 @@ export function DotaGameBlock({ match, game }: { match: PandaMatch; game: PandaG
                   columns={DOTA_COLUMNS}
                   characterIcon={heroIcon}
                   teamLabel={home?.acronym || home?.name || '-'}
-                  teamLogo={home?.image_url}
+                  teamLogo={pickTeamLogo(home)}
                 />
                 <ItemsStrip rows={home1} maps={maps} />
               </View>
@@ -558,7 +558,7 @@ export function DotaGameBlock({ match, game }: { match: PandaMatch; game: PandaG
                   columns={DOTA_COLUMNS}
                   characterIcon={heroIcon}
                   teamLabel={away?.acronym || away?.name || '-'}
-                  teamLogo={away?.image_url}
+                  teamLogo={pickTeamLogo(away)}
                 />
                 <ItemsStrip rows={away1} maps={maps} />
               </View>

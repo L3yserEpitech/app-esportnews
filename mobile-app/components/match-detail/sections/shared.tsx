@@ -6,7 +6,7 @@ import { View, StyleSheet } from 'react-native';
 import { Text } from 'react-native-paper';
 import { Image } from 'expo-image';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { imageUrl } from '@/utils/imageUrl';
+import { imageUrl, teamLogoUrl } from '@/utils/imageUrl';
 import { COLORS } from '@/constants/colors';
 import { spacing, borderRadius } from '@/constants/theme';
 import type { PandaMatch, PandaGame } from '@/types';
@@ -83,7 +83,7 @@ export const formatDuration = (seconds: number): string => {
   return `${minutes}m`;
 };
 
-type LogoTeam = { image_url?: string | null; name?: string | null; acronym?: string | null } | null | undefined;
+type LogoTeam = { image_url?: string | null; dark_image_url?: string | null; name?: string | null; acronym?: string | null } | null | undefined;
 
 const LOGO_SIZES = { sm: 28, md: 48, lg: 88 } as const;
 
@@ -93,7 +93,7 @@ export const TeamLogo = ({ team, size = 'lg', highlight = false }: {
   highlight?: boolean;
 }) => {
   const dim = LOGO_SIZES[size];
-  const uri = imageUrl(team?.image_url) ?? undefined;
+  const uri = teamLogoUrl(team) ?? undefined;
   return (
     <View style={[
       styles.logoBox,

@@ -11,6 +11,7 @@ import type { PandaTeam } from '@/types';
 import { SectionHeader, type MatchSectionProps } from './shared';
 import { Scoreboard } from './Scoreboard';
 import { getStatColumns } from './statColumns';
+import { pickTeamLogo } from '@/utils/imageUrl';
 
 export default function PlayerStatsTable({ match }: MatchSectionProps) {
   const wiki = match.wiki ?? '';
@@ -48,7 +49,7 @@ export default function PlayerStatsTable({ match }: MatchSectionProps) {
                     columns={columns}
                     characterIcon={characterIcon}
                     teamLabel={teamLabel(home)}
-                    teamLogo={home?.image_url}
+                    teamLogo={pickTeamLogo(home)}
                   />
                 )}
                 {team2.length > 0 && (
@@ -57,7 +58,7 @@ export default function PlayerStatsTable({ match }: MatchSectionProps) {
                     columns={columns}
                     characterIcon={characterIcon}
                     teamLabel={teamLabel(away)}
-                    teamLogo={away?.image_url}
+                    teamLogo={pickTeamLogo(away)}
                   />
                 )}
               </View>

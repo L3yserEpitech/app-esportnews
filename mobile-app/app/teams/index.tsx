@@ -17,7 +17,7 @@ import { COLORS } from '@/constants/colors';
 import { spacing, borderRadius } from '@/constants/theme';
 import { LiquipediaBadge } from '@/components/ui';
 import { teamService } from '@/services/teamService';
-import { imageUrl } from '@/utils/imageUrl';
+import { imageUrl, teamLogoUrl } from '@/utils/imageUrl';
 import { useAuth } from '@/hooks/useAuth';
 import { videogameSlugToWiki } from '@/utils/gameRegistry';
 import type { NormalizedTeam } from '@/types';
@@ -38,7 +38,7 @@ function TeamRow({
   onPress: () => void;
   onRemoveFavorite?: () => void;
 }) {
-  const logo = imageUrl(team.image_url);
+  const logo = teamLogoUrl(team);
   const game = team.current_videogame?.name;
   const meta = [team.location, game].filter(Boolean).join(' · ');
 

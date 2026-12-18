@@ -12,7 +12,7 @@ import { Text } from 'react-native-paper';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { imageUrl } from '@/utils/imageUrl';
+import { imageUrl, pickTeamLogo } from '@/utils/imageUrl';
 import { COLORS } from '@/constants/colors';
 import { spacing, borderRadius } from '@/constants/theme';
 import type { PandaMatch, PandaGame, PandaParticipant, PandaTeam } from '@/types';
@@ -476,7 +476,7 @@ export function LolGameBlock({ match, game }: { match: PandaMatch; game: PandaGa
                   columns={LOL_COLUMNS}
                   characterIcon={lolChampIcon}
                   teamLabel={home?.acronym || home?.name || '-'}
-                  teamLogo={home?.image_url}
+                  teamLogo={pickTeamLogo(home)}
                 />
                 <ItemBuilds game={game} teamIndex={1} itemMap={itemMap} />
               </View>
@@ -486,7 +486,7 @@ export function LolGameBlock({ match, game }: { match: PandaMatch; game: PandaGa
                   columns={LOL_COLUMNS}
                   characterIcon={lolChampIcon}
                   teamLabel={away?.acronym || away?.name || '-'}
-                  teamLogo={away?.image_url}
+                  teamLogo={pickTeamLogo(away)}
                 />
                 <ItemBuilds game={game} teamIndex={2} itemMap={itemMap} />
               </View>

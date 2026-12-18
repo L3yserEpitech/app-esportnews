@@ -9,7 +9,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { COLORS } from '@/constants/colors';
 import { spacing, borderRadius } from '@/constants/theme';
 import { teamService } from '@/services/teamService';
-import { imageUrl } from '@/utils/imageUrl';
+import { imageUrl, teamLogoUrl } from '@/utils/imageUrl';
 import { useAuth } from '@/hooks/useAuth';
 import { useAdPopup, useSubscription } from '@/hooks';
 import { LiveMatchCard } from '@/components/features';
@@ -268,7 +268,7 @@ export default function TeamDetailScreen() {
   }
 
   const resolvedWiki = team.wiki ?? wikiParam;
-  const logo = imageUrl(team.image_url);
+  const logo = teamLogoUrl(team);
   const players = team.players ?? [];
   const sortedPlayers = [...players].sort((a, b) => Number(b.active) - Number(a.active));
   const socialLinks = SOCIAL.map((s) => ({ ...s, url: team.links?.[s.key] })).filter((s) => !!s.url);

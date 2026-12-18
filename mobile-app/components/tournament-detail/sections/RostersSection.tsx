@@ -10,7 +10,7 @@ import { useRouter } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS } from '@/constants/colors';
 import { spacing, borderRadius } from '@/constants/theme';
-import { imageUrl } from '@/utils/imageUrl';
+import { imageUrl, teamLogoUrl } from '@/utils/imageUrl';
 import type { PandaTeam, PandaPlayer } from '@/types';
 import { SectionHeader, type TournamentSectionProps } from './shared';
 import { teamRoute } from '@/utils/teamLink';
@@ -26,7 +26,7 @@ function TeamBlock({
 }) {
   const router = useRouter();
   if (!team) return null;
-  const logo = imageUrl(team.image_url);
+  const logo = teamLogoUrl(team);
   const route = teamRoute(team, wiki);
   const goToTeam = () => {
     if (route) router.push(route);

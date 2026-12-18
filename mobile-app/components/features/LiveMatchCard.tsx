@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui';
 import { SubscribeButton } from '@/components/features/SubscribeButton';
 import { COLORS } from '@/constants/colors';
 import { spacing, borderRadius } from '@/constants/theme';
-import { imageUrl } from '@/utils/imageUrl';
+import { imageUrl, teamLogoUrl } from '@/utils/imageUrl';
 import { PandaMatch } from '@/types';
 
 const { width } = Dimensions.get('window');
@@ -115,7 +115,7 @@ export const LiveMatchCard: React.FC<LiveMatchCardProps> = ({ match, fullWidth }
 
         <View style={styles.content}>
           <View style={styles.team}>
-            <Image source={{ uri: team1?.image_url ?? undefined }} style={styles.logo} contentFit="contain" />
+            <Image source={{ uri: teamLogoUrl(team1) ?? undefined }} style={styles.logo} contentFit="contain" />
             <Text variant="labelLarge" style={styles.teamName} numberOfLines={1}>
               {team1?.acronym || team1?.name || 'T1'}
             </Text>
@@ -130,7 +130,7 @@ export const LiveMatchCard: React.FC<LiveMatchCardProps> = ({ match, fullWidth }
           </View>
 
           <View style={styles.team}>
-            <Image source={{ uri: team2?.image_url ?? undefined }} style={styles.logo} contentFit="contain" />
+            <Image source={{ uri: teamLogoUrl(team2) ?? undefined }} style={styles.logo} contentFit="contain" />
             <Text variant="labelLarge" style={styles.teamName} numberOfLines={1}>
               {team2?.acronym || team2?.name || 'T2'}
             </Text>

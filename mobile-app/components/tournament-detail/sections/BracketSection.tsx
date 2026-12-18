@@ -12,7 +12,7 @@ import { useRouter } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 import { COLORS } from '@/constants/colors';
 import { spacing, borderRadius } from '@/constants/theme';
-import { imageUrl } from '@/utils/imageUrl';
+import { imageUrl, teamLogoUrl } from '@/utils/imageUrl';
 import type { PandaMatch } from '@/types';
 import { SectionHeader, type TournamentSectionProps } from './shared';
 import {
@@ -31,12 +31,12 @@ const CORNER_R = 5;
 const LINE_COLOR = COLORS.primary; // #F22E62
 
 function TeamRow({ team, score, won, live }: {
-  team?: { id: number; name: string; acronym?: string | null; image_url?: string | null } | null;
+  team?: { id: number; name: string; acronym?: string | null; image_url?: string | null; dark_image_url?: string | null } | null;
   score?: number;
   won: boolean;
   live: boolean;
 }) {
-  const logo = imageUrl(team?.image_url);
+  const logo = teamLogoUrl(team);
   return (
     <View style={[styles.teamRow, won && styles.teamRowWon]}>
       <View style={styles.logoBox}>

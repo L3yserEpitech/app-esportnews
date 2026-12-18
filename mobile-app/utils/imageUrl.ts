@@ -29,3 +29,20 @@ export function imageUrl(raw?: string | null): string | null {
   }
   return url;
 }
+
+type TeamLogos = {
+  image_url?: string | null;
+  dark_image_url?: string | null;
+  dark_mode_image_url?: string | null;
+} | null | undefined;
+
+// L'app est en thème sombre : le logo prévu pour fond clair d'une équipe au
+// logo noir (Gentle Mates…) y était invisible. On prend la version sombre
+// quand Liquipedia en a une.
+export function pickTeamLogo(team: TeamLogos): string | null {
+  return team?.dark_image_url || team?.dark_mode_image_url || team?.image_url || null;
+}
+
+export function teamLogoUrl(team: TeamLogos): string | null {
+  return imageUrl(pickTeamLogo(team));
+}
