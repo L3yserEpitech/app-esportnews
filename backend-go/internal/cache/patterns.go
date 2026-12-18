@@ -24,6 +24,7 @@ const (
 	LiqMatchesRunning      = "liq:matches:running:%s" // %s = wiki (e.g. "valorant")
 	LiqMatchesUpcoming     = "liq:matches:upcoming:%s"
 	LiqMatchesPast         = "liq:matches:past:%s"
+	LiqMatchesRecent       = "liq:matches:recent:%s"
 	LiqMatchesByDate       = "liq:matches:date:%s:%s" // %s = wiki, %s = YYYY-MM-DD
 	LiqMatch               = "liq:match:%s:%s"        // %s = wiki, %s = match id/page
 	LiqTournamentsRunning  = "liq:tournaments:running:%s"
@@ -163,6 +164,13 @@ func LiqMatchesUpcomingKey(wiki string) string {
 
 func LiqMatchesPastKey(wiki string) string {
 	return fmt.Sprintf(LiqMatchesPast, wiki)
+}
+
+// LiqMatchesRecentKey holds the matches finished in the last 30 h, refreshed with
+// the running list: the past list can lag hours behind, and a match that had just
+// ended vanished from every list in between.
+func LiqMatchesRecentKey(wiki string) string {
+	return fmt.Sprintf(LiqMatchesRecent, wiki)
 }
 
 func LiqMatchesByDateKey(wiki, date string) string {

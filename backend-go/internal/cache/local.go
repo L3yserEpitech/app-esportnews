@@ -15,6 +15,7 @@ var localPrefixes = []string{
 	"liq:matches:running:",
 	"liq:matches:upcoming:",
 	"liq:matches:past:",
+	"liq:matches:recent:",
 	"liq:tournaments:running:",
 	"liq:tournaments:upcoming:",
 	"liq:tournaments:finished:",
