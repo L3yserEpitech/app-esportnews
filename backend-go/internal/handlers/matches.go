@@ -146,6 +146,7 @@ func (h *MatchHandler) GetPastMatches(c echo.Context) error {
 	if err != nil {
 		h.log.WithError(err).Warn("Error reading past matches from cache")
 	}
+	matches = h.withRecentMatches(ctx, matches, wikis)
 	if matches == nil {
 		matches = []models.NormalizedMatch{}
 	}
@@ -499,6 +500,9 @@ func (h *MatchHandler) findMatchInCache(ctx context.Context, wiki, matchID strin
 	if upcoming != nil {
 		return found(upcoming)
 	}
+	if m, _ := lookup(cache.LiqMatchesRecentKey(wiki)); m != nil {
+		return found(m)
+	}
 	past, pastFresh := lookup(cache.LiqMatchesPastKey(wiki))
 	if past != nil {
 		return found(past)
@@ -561,7 +565,43 @@ func (h *MatchHandler) matchesForDateFromPollerCache(ctx context.Context, wiki, 
 		}
 		all = append(all, parsed...)
 	}
+	all = append(all, h.recentMatches(ctx, wiki)...)
 	return filterLiqMatchesByDate(all, dateStr), true
+}
+
+// withRecentMatches adds to the past list the matches it does not hold yet.
+func (h *MatchHandler) withRecentMatches(ctx context.Context, matches []models.NormalizedMatch, wikis []string) []models.NormalizedMatch {
+	seen := make(map[string]bool, len(matches))
+	for _, m := range matches {
+		seen[m.Match2ID] = true
+	}
+	for _, w := range wikis {
+		for _, lm := range h.recentMatches(ctx, w) {
+			n := models.NormalizeLiqMatch(lm, w, "finished")
+			if !seen[n.Match2ID] {
+				seen[n.Match2ID] = true
+				matches = append(matches, n)
+			}
+		}
+	}
+	return matches
+}
+
+// recentMatches reads the matches finished in the last 30 h (cache.LiqMatchesRecentKey).
+// Missing is fine: the past list still covers them, only later.
+func (h *MatchHandler) recentMatches(ctx context.Context, wiki string) []models.LiqMatch {
+	key := cache.LiqMatchesRecentKey(wiki)
+	data, err := h.redisCache.Get(ctx, key)
+	if err != nil || data == "" {
+		if data, err = h.redisCache.Get(ctx, cache.StaleKey(key)); err != nil || data == "" {
+			return nil
+		}
+	}
+	parsed, err := parseAndFilterMatches([]byte(data), nil)
+	if err != nil {
+		return nil
+	}
+	return parsed
 }
 
 // filterLiqMatchesByDate keeps matches whose UTC day equals dateStr (YYYY-MM-DD),
