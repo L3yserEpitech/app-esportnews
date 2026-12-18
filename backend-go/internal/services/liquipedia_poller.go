@@ -380,6 +380,7 @@ func (p *LiquipediaPoller) warmupWiki(ctx context.Context, wiki string) {
 
 	refreshFuncs := []refreshFunc{
 		{"matches_running", p.refreshMatchesRunning},
+		{"matches_recent", p.refreshMatchesRecent},
 		{"matches_upcoming", p.refreshMatchesUpcoming},
 		{"matches_past", p.refreshMatchesPast},
 		{"tournaments_running", p.refreshTournamentsRunning},
@@ -520,6 +521,7 @@ func (p *LiquipediaPoller) pollGame(ctx context.Context, acronym, wiki string) {
 		case <-tickerRunning.C:
 			if shouldRefresh("matches_running", PollIntervalMatchesRunning) {
 				p.refreshMatchesRunning(ctx, wiki)
+				p.refreshMatchesRecent(ctx, wiki)
 				markRefreshed("matches_running")
 			}
 
@@ -592,7 +594,10 @@ func (p *LiquipediaPoller) consumeDirtyFlags(ctx context.Context) {
 
 				now := time.Now()
 				if flags.MatchesRunning && p.dirtyGate.Allow(wiki, "matches_running", DirtyCooldownMatchesRunning, now) {
-					go p.refreshMatchesRunning(ctx, wiki)
+					go func(w string) {
+						p.refreshMatchesRunning(ctx, w)
+						p.refreshMatchesRecent(ctx, w)
+					}(wiki)
 				}
 				if flags.MatchesUpcoming && p.dirtyGate.Allow(wiki, "matches_upcoming", DirtyCooldownMatchesUpcoming, now) {
 					go p.refreshMatchesUpcoming(ctx, wiki)
@@ -648,10 +653,9 @@ func (p *LiquipediaPoller) refreshMatchesRunning(ctx context.Context, wiki strin
 		p.noteServed(ctx, cacheKey, TTLMatchesRunning)
 		go p.warmMatchImages(ctx, data, wiki)
 	}
-	p.refreshMatchesRecent(ctx, wiki)
 }
 
-// refreshMatchesRecent rides on the running refresh: a match leaving the running
+// refreshMatchesRecent runs next to every running refresh: a match leaving the running
 // list must land somewhere at once, and the 8-day past list (several MB, refreshed
 // every 45 min, up to 135 min with webhooks) only takes it much later. Gentle
 // Mates vs BBL was missing from the calendar for hours after its end (2026-12-18).
