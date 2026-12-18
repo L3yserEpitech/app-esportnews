@@ -145,6 +145,10 @@ func socialTestService(t *testing.T, v *SocialVerifier) *AuthService {
 		require.NoError(t, db.Exec(stmt).Error)
 	}
 	mr := miniredis.RunT(t)
+	// Chaque test repart sans les comptes des tests précédents.
+	emails := []string{"fan@example.com", "joueur@privaterelay.appleid.com"}
+	require.NoError(t, db.Exec("DELETE FROM users WHERE lower(email) IN ?", emails).Error)
+	t.Cleanup(func() { db.Exec("DELETE FROM users WHERE lower(email) IN ?", emails) })
 	s := NewAuthServiceWithGORM(&database.Database{DB: db}, cache.NewRedisClient("redis://"+mr.Addr()), "jwt-secret")
 	s.Social = v
 	return s

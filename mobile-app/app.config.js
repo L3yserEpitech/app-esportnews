@@ -6,8 +6,10 @@ require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
 // Connexion Google : identifiants OAuth publics (embarqués dans l'app).
 // Valeurs par défaut en dur, car le .env n'est pas envoyé aux builds EAS.
 // Vide = bouton Google masqué.
-const GOOGLE_WEB_CLIENT_ID = process.env.GOOGLE_WEB_CLIENT_ID || "";
-const GOOGLE_IOS_CLIENT_ID = process.env.GOOGLE_IOS_CLIENT_ID || "";
+const GOOGLE_WEB_CLIENT_ID =
+  process.env.GOOGLE_WEB_CLIENT_ID || "209623964987-i1vjm7sh63udsr535290idc1iocsjvur.apps.googleusercontent.com";
+const GOOGLE_IOS_CLIENT_ID =
+  process.env.GOOGLE_IOS_CLIENT_ID || "209623964987-q5rbg76841srb50gc5ur92ao8imhdou9.apps.googleusercontent.com";
 const googleIosUrlScheme = GOOGLE_IOS_CLIENT_ID
   ? "com.googleusercontent.apps." + GOOGLE_IOS_CLIENT_ID.replace(".apps.googleusercontent.com", "")
   : "";
