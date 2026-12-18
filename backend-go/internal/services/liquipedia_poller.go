@@ -648,6 +648,28 @@ func (p *LiquipediaPoller) refreshMatchesRunning(ctx context.Context, wiki strin
 		p.noteServed(ctx, cacheKey, TTLMatchesRunning)
 		go p.warmMatchImages(ctx, data, wiki)
 	}
+	p.refreshMatchesRecent(ctx, wiki)
+}
+
+// refreshMatchesRecent rides on the running refresh: a match leaving the running
+// list must land somewhere at once, and the 8-day past list (several MB, refreshed
+// every 45 min, up to 135 min with webhooks) only takes it much later. Gentle
+// Mates vs BBL was missing from the calendar for hours after its end (2026-12-18).
+func (p *LiquipediaPoller) refreshMatchesRecent(ctx context.Context, wiki string) {
+	cacheKey := cache.LiqMatchesRecentKey(wiki)
+	cutoff := time.Now().UTC().Add(-30 * time.Hour).Format("2006-01-02 15:04:05")
+
+	params := url.Values{}
+	params.Set("conditions", fmt.Sprintf("[[finished::1]] AND [[date::>%s]]", cutoff))
+	params.Set("order", "date DESC")
+	params.Set("limit", "5000")
+	params.Set("rawstreams", "true")
+	params.Set("streamurls", "true")
+	params.Set("query", LiqMatchQueryFields)
+
+	if _, err := p.service.MakeRequest(ctx, wiki, "match", params, cacheKey, TTLMatchesRunning); err != nil {
+		p.log.WithFields(logrus.Fields{"wiki": wiki, "type": "matches_recent"}).WithError(err).Warn("[REFRESH] Failed")
+	}
 }
 
 func (p *LiquipediaPoller) refreshMatchesUpcoming(ctx context.Context, wiki string) {
