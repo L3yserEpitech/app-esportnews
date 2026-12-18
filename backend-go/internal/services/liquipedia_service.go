@@ -94,6 +94,7 @@ const (
 	TTLTeamMatches           = 15 * time.Minute
 	TTLTeamPlacements        = 1 * time.Hour
 	TTLPlacementPages        = 24 * time.Hour
+	TTLTournamentStale       = 24 * time.Hour
 	TTLStale                 = 6 * time.Hour  // stale-while-revalidate fallback (survives rate limit periods)
 	TTLEntityStale           = 48 * time.Hour // what lasts TTLTeam: its fresh copy lasts as long as TTLStale, so it needs a longer net
 )
@@ -412,6 +413,15 @@ func (s *LiquipediaService) MakeRequest(ctx context.Context, wiki, endpoint stri
 		}).Debug("[MAKEREQ] Cache HIT — returning cached data")
 		return []byte(cached), nil
 	}
+	// Tournament details: serve the stale copy at once and refresh behind it,
+	// instead of making the visitor wait 5-20 s for 3-4 queued upstream calls
+	// (the app gave up and showed "Tournoi introuvable").
+	if cacheTTL == TTLTournamentDetail {
+		if stale, sErr := s.cache.Get(ctx, cache.StaleKey(cacheKey)); sErr == nil && stale != "" {
+			s.refreshBehind(wiki, endpoint, params, cacheKey, cacheTTL)
+			return []byte(stale), nil
+		}
+	}
 	s.log.WithFields(logrus.Fields{
 		"wiki":     wiki,
 		"endpoint": endpoint,
@@ -427,196 +437,7 @@ func (s *LiquipediaService) MakeRequest(ctx context.Context, wiki, endpoint stri
 	results := s.sfGroup.DoChan(cacheKey, func() (interface{}, error) {
 		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), sharedFetchTimeout)
 		defer cancel()
-
-		// Re-check cache (another goroutine may have populated it while we waited)
-		if cached, cErr := s.cache.Get(ctx, cacheKey); cErr == nil && cached != "" {
-			s.log.WithFields(logrus.Fields{
-				"wiki": wiki,
-				"key":  cacheKey,
-			}).Debug("[MAKEREQ] Cache HIT after singleflight wait")
-			return []byte(cached), nil
-		}
-
-		// Check budget
-		budget := s.getBudget(wiki)
-		if budget == nil {
-			return nil, fmt.Errorf("unknown wiki: %s", wiki)
-		}
-
-		if !budget.CanMakeRequest() {
-			status := budget.Status()
-			s.log.WithFields(logrus.Fields{
-				"wiki":      wiki,
-				"key":       cacheKey,
-				"reason":    budget.BlockReason(),
-				"used":      status["used"],
-				"limit":     status["limit"],
-				"remaining": status["remaining"],
-				"resets_at": status["resets_at"],
-			}).Warn("[MAKEREQ] request blocked (see reason) — attempting stale cache")
-			return s.getStaleOrError(ctx, cacheKey, wiki, budget.BlockReason())
-		}
-
-		budgetStatus := budget.Status()
-		s.log.WithFields(logrus.Fields{
-			"wiki":      wiki,
-			"endpoint":  endpoint,
-			"used":      budgetStatus["used"],
-			"remaining": budgetStatus["remaining"],
-		}).Debug("[MAKEREQ] Budget OK — making API call")
-
-		// Build URL — Liquipedia API v3 uses /v3/{endpoint}?wiki={wiki}
-		fetchParams := params
-		if fetchParams == nil {
-			fetchParams = url.Values{}
-		}
-		fetchParams.Set("wiki", wiki)
-		encoded := strings.ReplaceAll(fetchParams.Encode(), "+", "%20")
-		reqURL := fmt.Sprintf("%s/%s?%s", s.baseURL, endpoint, encoded)
-
-		// Build HTTP request
-		req, reqErr := http.NewRequestWithContext(ctx, http.MethodGet, reqURL, nil)
-		if reqErr != nil {
-			return nil, fmt.Errorf("building request: %w", reqErr)
-		}
-		req.Header.Set("Authorization", "Apikey "+s.apiKey)
-		req.Header.Set("User-Agent", liquipediaUA)
-		req.Header.Set("Accept", "application/json")
-
-		// Execute
-		s.log.WithFields(logrus.Fields{
-			"wiki":     wiki,
-			"endpoint": endpoint,
-			"url":      reqURL,
-		}).Debug("[MAKEREQ] Sending HTTP request to Liquipedia")
-
-		if err := s.acquireSlot(ctx); err != nil {
-			return nil, err
-		}
-		// Space successive calls when configured (cold-start / local dev).
-		if s.minInterval > 0 {
-			s.rateMu.Lock()
-			if wait := s.minInterval - time.Since(s.lastReq); wait > 0 {
-				timer := time.NewTimer(wait)
-				select {
-				case <-timer.C:
-				case <-ctx.Done():
-					timer.Stop()
-					s.rateMu.Unlock()
-					<-s.sem
-					return nil, ctx.Err()
-				}
-			}
-			s.lastReq = time.Now()
-			s.rateMu.Unlock()
-		}
-		resp, doErr := s.httpClient.Do(req)
-		<-s.sem
-		if doErr != nil {
-			s.log.WithError(doErr).WithFields(logrus.Fields{
-				"wiki":     wiki,
-				"endpoint": endpoint,
-			}).Error("[MAKEREQ] HTTP request FAILED — falling back to stale")
-			return s.getStaleOrError(ctx, cacheKey, wiki, fmt.Sprintf("network error: %v", doErr))
-		}
-		defer resp.Body.Close()
-
-		s.log.WithFields(logrus.Fields{
-			"wiki":     wiki,
-			"endpoint": endpoint,
-			"status":   resp.StatusCode,
-		}).Debug("[MAKEREQ] HTTP response received")
-
-		// Handle rate limit (429) — surface everything Liquipedia tells us (body, Retry-After).
-		if resp.StatusCode == http.StatusTooManyRequests {
-			body, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
-			s.log.WithFields(logrus.Fields{
-				"wiki":        wiki,
-				"endpoint":    endpoint,
-				"retry_after": resp.Header.Get("Retry-After"),
-				"body":        string(body),
-			}).Warn("[MAKEREQ] 🚫 Rate limited (429) — recording backoff, falling back to stale")
-			budget.Record429()
-			s.lastRateLimited.Store(time.Now().UnixNano())
-			return s.getStaleOrError(ctx, cacheKey, wiki, "upstream 429 (per-IP throttle, budget NOT exhausted)")
-		}
-
-		// Handle other errors
-		if resp.StatusCode != http.StatusOK {
-			body, _ := io.ReadAll(resp.Body)
-			s.log.WithFields(logrus.Fields{
-				"wiki":     wiki,
-				"endpoint": endpoint,
-				"status":   resp.StatusCode,
-				"body":     string(body),
-			}).Error("[MAKEREQ] API error — falling back to stale")
-			return s.getStaleOrError(ctx, cacheKey, wiki, fmt.Sprintf("upstream HTTP %d", resp.StatusCode))
-		}
-
-		// Read one byte past the cap so truncation is detectable instead of silent.
-		body, readErr := io.ReadAll(io.LimitReader(resp.Body, maxLiqResponseSize+1))
-		if readErr != nil {
-			return nil, fmt.Errorf("reading response body: %w", readErr)
-		}
-		if int64(len(body)) > maxLiqResponseSize {
-			s.log.WithFields(logrus.Fields{
-				"wiki":     wiki,
-				"endpoint": endpoint,
-				"cap":      maxLiqResponseSize,
-			}).Error("[MAKEREQ] Response exceeds size cap — refusing to cache truncated body")
-			return s.getStaleOrError(ctx, cacheKey, wiki, "response exceeds size cap")
-		}
-
-		crossedWarning := budget.RecordRequest()
-		afterStatus := budget.Status()
-		if crossedWarning {
-			s.log.WithFields(logrus.Fields{
-				"wiki":      wiki,
-				"used":      afterStatus["used"],
-				"limit":     afterStatus["limit"],
-				"resets_at": afterStatus["resets_at"],
-			}).Warn("[BUDGET] ⚠️ 80% of the hourly budget used — on-demand calls fall back to stale at the limit")
-		}
-
-		// A 200 is not an answer by itself (Cloudflare HTML, {"error":[…]}, rows we cannot
-		// read): stored, it would last the whole TTL and replace the healthy stale copy.
-		reason := unusableBody(body)
-		if reason == "" && endpoint == "team" {
-			if _, err := pickTeamRow(body, ""); err != nil && !errors.Is(err, ErrTeamNotFound) {
-				reason = "no readable team row"
-			}
-		}
-		if reason != "" {
-			s.log.WithFields(logrus.Fields{
-				"wiki":     wiki,
-				"endpoint": endpoint,
-				"key":      cacheKey,
-				"reason":   reason,
-			}).Error("[MAKEREQ] Unusable 200 — not caching it, falling back to stale")
-			return s.getStaleOrError(ctx, cacheKey, wiki, reason)
-		}
-
-		// Store in cache (fresh + stale copy)
-		// One string for both keys: the cache keeps the poller lists in memory,
-		// and two conversions would hold each of them twice.
-		text := string(body)
-		_ = s.cache.Set(ctx, cacheKey, text, cacheTTL)
-		s.storeStaleCopy(ctx, cacheKey, text, cacheTTL)
-		if observe := s.onStore.Load(); observe != nil {
-			(*observe)(cacheKey)
-		}
-
-		s.log.WithFields(logrus.Fields{
-			"wiki":             wiki,
-			"endpoint":         endpoint,
-			"key":              cacheKey,
-			"ttl":              cacheTTL.String(),
-			"body_bytes":       len(body),
-			"budget_used":      afterStatus["used"],
-			"budget_remaining": afterStatus["remaining"],
-		}).Info("[MAKEREQ] ✅ API call success — data cached (fresh + stale)")
-
-		return body, nil
+		return s.fetchFresh(ctx, wiki, endpoint, params, cacheKey, cacheTTL)
 	})
 
 	select {
@@ -630,6 +451,217 @@ func (s *LiquipediaService) MakeRequest(ctx context.Context, wiki, endpoint stri
 	}
 }
 
+// fetchFresh does the upstream call behind MakeRequest's singleflight: cache
+// re-check, budget, HTTP, cache write, stale fallback.
+func (s *LiquipediaService) fetchFresh(ctx context.Context, wiki, endpoint string, params url.Values, cacheKey string, cacheTTL time.Duration) (interface{}, error) {
+	// Re-check cache (another goroutine may have populated it while we waited)
+	if cached, cErr := s.cache.Get(ctx, cacheKey); cErr == nil && cached != "" {
+		s.log.WithFields(logrus.Fields{
+			"wiki": wiki,
+			"key":  cacheKey,
+		}).Debug("[MAKEREQ] Cache HIT after singleflight wait")
+		return []byte(cached), nil
+	}
+
+	// Check budget
+	budget := s.getBudget(wiki)
+	if budget == nil {
+		return nil, fmt.Errorf("unknown wiki: %s", wiki)
+	}
+
+	if !budget.CanMakeRequest() {
+		status := budget.Status()
+		s.log.WithFields(logrus.Fields{
+			"wiki":      wiki,
+			"key":       cacheKey,
+			"reason":    budget.BlockReason(),
+			"used":      status["used"],
+			"limit":     status["limit"],
+			"remaining": status["remaining"],
+			"resets_at": status["resets_at"],
+		}).Warn("[MAKEREQ] request blocked (see reason) — attempting stale cache")
+		return s.getStaleOrError(ctx, cacheKey, wiki, budget.BlockReason())
+	}
+
+	budgetStatus := budget.Status()
+	s.log.WithFields(logrus.Fields{
+		"wiki":      wiki,
+		"endpoint":  endpoint,
+		"used":      budgetStatus["used"],
+		"remaining": budgetStatus["remaining"],
+	}).Debug("[MAKEREQ] Budget OK — making API call")
+
+	// Build URL — Liquipedia API v3 uses /v3/{endpoint}?wiki={wiki}
+	fetchParams := params
+	if fetchParams == nil {
+		fetchParams = url.Values{}
+	}
+	fetchParams.Set("wiki", wiki)
+	encoded := strings.ReplaceAll(fetchParams.Encode(), "+", "%20")
+	reqURL := fmt.Sprintf("%s/%s?%s", s.baseURL, endpoint, encoded)
+
+	// Build HTTP request
+	req, reqErr := http.NewRequestWithContext(ctx, http.MethodGet, reqURL, nil)
+	if reqErr != nil {
+		return nil, fmt.Errorf("building request: %w", reqErr)
+	}
+	req.Header.Set("Authorization", "Apikey "+s.apiKey)
+	req.Header.Set("User-Agent", liquipediaUA)
+	req.Header.Set("Accept", "application/json")
+
+	// Execute
+	s.log.WithFields(logrus.Fields{
+		"wiki":     wiki,
+		"endpoint": endpoint,
+		"url":      reqURL,
+	}).Debug("[MAKEREQ] Sending HTTP request to Liquipedia")
+
+	if err := s.acquireSlot(ctx); err != nil {
+		return nil, err
+	}
+	// Space successive calls when configured (cold-start / local dev).
+	if s.minInterval > 0 {
+		s.rateMu.Lock()
+		if wait := s.minInterval - time.Since(s.lastReq); wait > 0 {
+			timer := time.NewTimer(wait)
+			select {
+			case <-timer.C:
+			case <-ctx.Done():
+				timer.Stop()
+				s.rateMu.Unlock()
+				<-s.sem
+				return nil, ctx.Err()
+			}
+		}
+		s.lastReq = time.Now()
+		s.rateMu.Unlock()
+	}
+	resp, doErr := s.httpClient.Do(req)
+	<-s.sem
+	if doErr != nil {
+		s.log.WithError(doErr).WithFields(logrus.Fields{
+			"wiki":     wiki,
+			"endpoint": endpoint,
+		}).Error("[MAKEREQ] HTTP request FAILED — falling back to stale")
+		return s.getStaleOrError(ctx, cacheKey, wiki, fmt.Sprintf("network error: %v", doErr))
+	}
+	defer resp.Body.Close()
+
+	s.log.WithFields(logrus.Fields{
+		"wiki":     wiki,
+		"endpoint": endpoint,
+		"status":   resp.StatusCode,
+	}).Debug("[MAKEREQ] HTTP response received")
+
+	// Handle rate limit (429) — surface everything Liquipedia tells us (body, Retry-After).
+	if resp.StatusCode == http.StatusTooManyRequests {
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
+		s.log.WithFields(logrus.Fields{
+			"wiki":        wiki,
+			"endpoint":    endpoint,
+			"retry_after": resp.Header.Get("Retry-After"),
+			"body":        string(body),
+		}).Warn("[MAKEREQ] 🚫 Rate limited (429) — recording backoff, falling back to stale")
+		budget.Record429()
+		s.lastRateLimited.Store(time.Now().UnixNano())
+		return s.getStaleOrError(ctx, cacheKey, wiki, "upstream 429 (per-IP throttle, budget NOT exhausted)")
+	}
+
+	// Handle other errors
+	if resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(resp.Body)
+		s.log.WithFields(logrus.Fields{
+			"wiki":     wiki,
+			"endpoint": endpoint,
+			"status":   resp.StatusCode,
+			"body":     string(body),
+		}).Error("[MAKEREQ] API error — falling back to stale")
+		return s.getStaleOrError(ctx, cacheKey, wiki, fmt.Sprintf("upstream HTTP %d", resp.StatusCode))
+	}
+
+	// Read one byte past the cap so truncation is detectable instead of silent.
+	body, readErr := io.ReadAll(io.LimitReader(resp.Body, maxLiqResponseSize+1))
+	if readErr != nil {
+		return nil, fmt.Errorf("reading response body: %w", readErr)
+	}
+	if int64(len(body)) > maxLiqResponseSize {
+		s.log.WithFields(logrus.Fields{
+			"wiki":     wiki,
+			"endpoint": endpoint,
+			"cap":      maxLiqResponseSize,
+		}).Error("[MAKEREQ] Response exceeds size cap — refusing to cache truncated body")
+		return s.getStaleOrError(ctx, cacheKey, wiki, "response exceeds size cap")
+	}
+
+	crossedWarning := budget.RecordRequest()
+	afterStatus := budget.Status()
+	if crossedWarning {
+		s.log.WithFields(logrus.Fields{
+			"wiki":      wiki,
+			"used":      afterStatus["used"],
+			"limit":     afterStatus["limit"],
+			"resets_at": afterStatus["resets_at"],
+		}).Warn("[BUDGET] ⚠️ 80% of the hourly budget used — on-demand calls fall back to stale at the limit")
+	}
+
+	// A 200 is not an answer by itself (Cloudflare HTML, {"error":[…]}, rows we cannot
+	// read): stored, it would last the whole TTL and replace the healthy stale copy.
+	reason := unusableBody(body)
+	if reason == "" && endpoint == "team" {
+		if _, err := pickTeamRow(body, ""); err != nil && !errors.Is(err, ErrTeamNotFound) {
+			reason = "no readable team row"
+		}
+	}
+	if reason != "" {
+		s.log.WithFields(logrus.Fields{
+			"wiki":     wiki,
+			"endpoint": endpoint,
+			"key":      cacheKey,
+			"reason":   reason,
+		}).Error("[MAKEREQ] Unusable 200 — not caching it, falling back to stale")
+		return s.getStaleOrError(ctx, cacheKey, wiki, reason)
+	}
+
+	// Store in cache (fresh + stale copy)
+	// One string for both keys: the cache keeps the poller lists in memory,
+	// and two conversions would hold each of them twice.
+	text := string(body)
+	_ = s.cache.Set(ctx, cacheKey, text, cacheTTL)
+	s.storeStaleCopy(ctx, cacheKey, text, cacheTTL)
+	if observe := s.onStore.Load(); observe != nil {
+		(*observe)(cacheKey)
+	}
+
+	s.log.WithFields(logrus.Fields{
+		"wiki":             wiki,
+		"endpoint":         endpoint,
+		"key":              cacheKey,
+		"ttl":              cacheTTL.String(),
+		"body_bytes":       len(body),
+		"budget_used":      afterStatus["used"],
+		"budget_remaining": afterStatus["remaining"],
+	}).Info("[MAKEREQ] ✅ API call success — data cached (fresh + stale)")
+
+	return body, nil
+}
+
+// refreshBehind refetches a key on the background lane without anyone waiting
+// on it; singleflight keeps it to one call per key.
+func (s *LiquipediaService) refreshBehind(wiki, endpoint string, params url.Values, cacheKey string, cacheTTL time.Duration) {
+	p := url.Values{}
+	for k, v := range params {
+		p[k] = append([]string(nil), v...)
+	}
+	go func() {
+		ctx, cancel := context.WithTimeout(BackgroundLane(context.Background()), sharedFetchTimeout+5*time.Second)
+		defer cancel()
+		results := s.sfGroup.DoChan(cacheKey, func() (interface{}, error) {
+			return s.fetchFresh(ctx, wiki, endpoint, p, cacheKey, cacheTTL)
+		})
+		<-results
+	}()
+}
+
 // storeStaleCopy keeps what an outage may fall back on. What lasts TTLTeam (team
 // records, rosters, players) keeps it longer than its fresh copy, and never an empty
 // answer: kept 48 h, it would turn an outage into a 404 for a team that merely had no
@@ -637,6 +669,10 @@ func (s *LiquipediaService) MakeRequest(ctx context.Context, wiki, endpoint stri
 // shorter TTL: they keep the usual copy.
 func (s *LiquipediaService) storeStaleCopy(ctx context.Context, cacheKey, body string, cacheTTL time.Duration) {
 	ttl := TTLStale
+	if cacheTTL == TTLTournamentDetail {
+		// Served first now (see MakeRequest): a tournament opened yesterday opens at once.
+		ttl = TTLTournamentStale
+	}
 	if cacheTTL == TTLTeam {
 		resp, err := ParseResponse([]byte(body))
 		if err != nil || len(resp.Result) == 0 {

@@ -500,7 +500,8 @@ func TestStaleCopyStaysShortForOtherLookupsOnTheSameEndpoints(t *testing.T) {
 
 	_, err = svc.MakeRequest(ctx, "counterstrike", "squadplayer", nil, "k:squads", TTLTournamentDetail)
 	require.NoError(t, err)
-	require.Equal(t, TTLStale, mr.TTL(cache.StaleKey("k:squads")))
+	// Tournament rosters are part of the tournament detail, served from their copy first.
+	require.Equal(t, TTLTournamentStale, mr.TTL(cache.StaleKey("k:squads")))
 }
 
 func TestEmptyAnswerKeepsItsCopyOutsideTeamLookups(t *testing.T) {
