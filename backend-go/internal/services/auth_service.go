@@ -84,6 +84,8 @@ type AuthService struct {
 	// LookupUser is GetUser, swapped by tests so the session paths run
 	// without Postgres.
 	LookupUser func(ctx context.Context, userID int64) (*models.User, error)
+	// Social vérifie les jetons Google et Apple (nil = connexion sociale coupée).
+	Social *SocialVerifier
 
 	lastSeen seenThrottle
 }
@@ -830,9 +832,12 @@ func (s *AuthService) DeleteAccount(ctx context.Context, userID int64, password 
 			return fmt.Errorf("failed to query user: %w", err)
 		}
 
-		// Verify password
-		if err := utils.VerifyPassword(user.Password, password); err != nil {
-			return fmt.Errorf("incorrect password")
+		// Un compte créé avec Google ou Apple n'a pas de mot de passe connu de
+		// son titulaire : la session suffit.
+		if !(password == "" && s.IsSocialOnly(ctx, userID)) {
+			if err := utils.VerifyPassword(user.Password, password); err != nil {
+				return fmt.Errorf("incorrect password")
+			}
 		}
 
 		if err := s.PurgeAccount(ctx, userID, DeletedBySelf, ""); err != nil {

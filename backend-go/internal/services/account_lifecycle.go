@@ -74,7 +74,7 @@ func (s *AuthService) stampAccount(userID int64, query string, args ...interface
 // Tables holding rows that belong to one account and nothing worth keeping
 // once it is gone.
 var accountTables = []string{
-	"push_token", "match_subscription", "tournament_subscription", "notifications",
+	"push_token", "match_subscription", "tournament_subscription", "notifications", "user_identity",
 	"bo_totp", "bo_backup_code", "bo_trusted_device",
 }
 
@@ -90,6 +90,7 @@ func (s *AuthService) PurgeAccount(ctx context.Context, userID int64, deletedBy,
 	if s.gormDB == nil {
 		return errors.New("account purge needs the GORM handle")
 	}
+	appleLinks := s.appleTokensOf(ctx, userID)
 	err := s.gormDB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var account struct{ CreatedAt *time.Time }
 		found := tx.Raw("SELECT created_at FROM users WHERE id = ? FOR UPDATE", userID).Scan(&account)
@@ -137,6 +138,7 @@ func (s *AuthService) PurgeAccount(ctx context.Context, userID int64, deletedBy,
 	if err != nil {
 		return err
 	}
+	s.revokeAppleTokens(appleLinks)
 	s.revokeAllSessionsOrLog(ctx, userID)
 	return nil
 }

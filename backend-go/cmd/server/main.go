@@ -148,6 +148,14 @@ func main() {
 	// Initialize services
 	gameService := services.NewGameServiceWithGORM(gormDB, redisClient)
 	authService := services.NewAuthServiceWithGORM(gormDB, redisClient, cfg.JWTSecret)
+	authService.Social = services.NewSocialVerifier(services.SocialAuthConfig{
+		GoogleClientIDs: cfg.GoogleSignInClientIDs,
+		AppleAudiences:  cfg.AppleSignInAudiences,
+		AppleTeamID:     cfg.AppleTeamID,
+		AppleKeyID:      cfg.AppleSignInKeyID,
+		ApplePrivateKey: cfg.AppleSignInPrivateKey,
+		Secret:          cfg.JWTSecret,
+	})
 
 	// Liquipedia service + poller + webhook dirty tracker
 	liquipediaService := services.NewLiquipediaService(cfg.LiquipediaAPIKey, cfg.LiquipediaBudgetPerWiki, redisClient, logger)

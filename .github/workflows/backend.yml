@@ -1,0 +1,38 @@
+name: backend
+
+on:
+  push:
+    branches-ignore: [main]
+    paths: ["backend-go/**", ".github/workflows/backend.yml"]
+  pull_request:
+    paths: ["backend-go/**"]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: esportnews_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: backend-go
+    env:
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/esportnews_test?sslmode=disable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend-go/go.mod
+          cache-dependency-path: backend-go/go.sum
+      - name: gofmt
+        run: test -z "$(gofmt -l ./cmd ./internal)" || (gofmt -l ./cmd ./internal && exit 1)
+      - run: go build ./...
+      - run: go vet ./...
+      - run: go test -p 1 ./...

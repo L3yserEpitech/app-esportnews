@@ -31,6 +31,7 @@ type AuthHandler struct {
 func (h *AuthHandler) RegisterRoutes(g RouterGroup) {
 	g.POST("/auth/signup", h.Signup)
 	g.POST("/auth/login", h.Login)
+	g.POST("/auth/social", h.SocialLogin)
 	g.GET("/auth/me", h.GetMe)
 	g.POST("/auth/me", h.UpdateProfile)
 	g.POST("/auth/avatar", h.UploadAvatar)            // Web: reçoit URL
@@ -133,8 +134,43 @@ func (h *AuthHandler) GetMe(c echo.Context) error {
 		return echo.NewHTTPError(http.StatusServiceUnavailable, "Service temporarily unavailable").SetInternal(err)
 	}
 	h.authService.TouchLastSeen(userID)
+	user.SocialOnly = h.authService.IsSocialOnly(ctx, userID)
 
 	return c.JSON(http.StatusOK, user)
+}
+
+// SocialLogin : « Continuer avec Google » / « Se connecter avec Apple ».
+// Même réponse qu'un login ; 201 quand le compte vient d'être créé.
+func (h *AuthHandler) SocialLogin(c echo.Context) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	var input models.SocialLoginInput
+	if err := c.Bind(&input); err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, "Invalid request")
+	}
+	if err := c.Validate(&input); err != nil {
+		return err
+	}
+
+	response, created, err := h.authService.SocialLogin(ctx, &input)
+	switch {
+	case errors.Is(err, services.ErrSocialNotConfigured):
+		return echo.NewHTTPError(http.StatusServiceUnavailable, "Social sign-in unavailable").SetInternal(err)
+	case errors.Is(err, services.ErrSocialEmailMissing):
+		return echo.NewHTTPError(http.StatusBadRequest, "Email not shared by the provider").SetInternal(err)
+	case isStoreOutage(err):
+		return echo.NewHTTPError(http.StatusServiceUnavailable, "Service temporarily unavailable").SetInternal(err)
+	case err != nil:
+		return echo.NewHTTPError(http.StatusUnauthorized, "Invalid identity token").SetInternal(err)
+	}
+	response.User.SocialOnly = h.authService.IsSocialOnly(ctx, response.User.ID)
+	if created {
+		h.authService.RecordSignup(response.User.ID, signupSource(c.Request()))
+		return c.JSON(http.StatusCreated, response)
+	}
+	h.authService.TouchLastSeen(response.User.ID)
+	return c.JSON(http.StatusOK, response)
 }
 
 func (h *AuthHandler) UpdateProfile(c echo.Context) error {
@@ -382,7 +418,7 @@ func (h *AuthHandler) DeleteAccount(c echo.Context) error {
 		return echo.NewHTTPError(http.StatusBadRequest, "Invalid request")
 	}
 
-	if input.Password == "" {
+	if input.Password == "" && !h.authService.IsSocialOnly(ctx, claims.UserID) {
 		return echo.NewHTTPError(http.StatusBadRequest, "Password is required")
 	}
 

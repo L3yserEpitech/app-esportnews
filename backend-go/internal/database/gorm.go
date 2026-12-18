@@ -158,6 +158,29 @@ func InitGORM(databaseURL string, env string, log *logrus.Logger) (*Database, er
 		log.Info("Development migrations completed")
 	}
 
+	// Comptes Google / Apple reliés à un compte Esport News (après les
+	// migrations de dev, qui créent users sur une base vide).
+	for _, stmt := range []string{
+		`CREATE TABLE IF NOT EXISTS user_identity (
+			id bigserial PRIMARY KEY,
+			user_id bigint NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+			provider text NOT NULL,
+			subject text NOT NULL,
+			email text NOT NULL DEFAULT '',
+			created_account boolean NOT NULL DEFAULT false,
+			apple_refresh_token text,
+			apple_client_id text,
+			created_at timestamptz NOT NULL DEFAULT now(),
+			UNIQUE (provider, subject)
+		)`,
+		`CREATE INDEX IF NOT EXISTS idx_user_identity_user ON user_identity(user_id)`,
+	} {
+		if err := db.Exec(stmt).Error; err != nil {
+			return nil, fmt.Errorf("failed to ensure user_identity table: %w", err)
+		}
+	}
+	log.Info("user_identity table ensured")
+
 	return &Database{DB: db}, nil
 }
 

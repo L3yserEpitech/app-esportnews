@@ -46,6 +46,9 @@ type User struct {
 	// IAPCheckedAt is when a store last answered about this purchase. The
 	// back-office shows it; the clients have no use for it.
 	IAPCheckedAt *time.Time `json:"-" gorm:"column:iap_checked_at"`
+	// SocialOnly : compte créé avec Google ou Apple (pas de mot de passe connu),
+	// rempli par /auth/me et /auth/social.
+	SocialOnly bool `json:"social_only" gorm:"-"`
 }
 
 // TableName specifies the table name for User
@@ -187,7 +190,16 @@ type ChangePasswordInput struct {
 }
 
 type DeleteAccountInput struct {
-	Password string `json:"password" validate:"required"`
+	Password string `json:"password"`
+}
+
+// SocialLoginInput : jeton d'identité Google ou Apple envoyé par l'app ou le site.
+type SocialLoginInput struct {
+	Provider          string `json:"provider" validate:"required,oneof=google apple"`
+	IDToken           string `json:"id_token" validate:"required,max=8192"`
+	AuthorizationCode string `json:"authorization_code" validate:"max=2048"`
+	// Nom transmis par Apple au tout premier login seulement.
+	Name string `json:"name" validate:"max=120"`
 }
 
 type NotificationPreferences struct {
