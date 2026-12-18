@@ -60,6 +60,7 @@ const (
 	// a sustained crawl cannot starve the poller.
 	backgroundPollInterval = 50 * time.Millisecond
 	backgroundYield        = 5 * time.Second
+	priorityHandoffPause   = 20 * time.Millisecond
 
 	// budgetWarnNumerator/Denominator = 80 %: one warning per wiki per hour when
 	// crossed, before on-demand calls of that game start failing at the limit.
@@ -280,6 +281,7 @@ type LiquipediaService struct {
 
 	// Read by the back-office health screen.
 	lastRateLimited atomic.Int64                 // unix nanoseconds of the last 429
+	prioWaiting     atomic.Int32                 // list refreshes waiting for the outbound slot
 	onStore         atomic.Pointer[func(string)] // told the cache key of every fresh answer stored
 }
 
@@ -1568,6 +1570,21 @@ func BackgroundLane(ctx context.Context) context.Context {
 	return context.WithValue(ctx, laneKey{}, true)
 }
 
+type priorityKey struct{}
+
+// PriorityLane marks the poller's list refreshes (matches running, recent,
+// upcoming, past; tournament lists): every page reads them. Under a saturated
+// queue they used to time out behind page calls, and the lists went hours
+// without a refresh (past matches stuck at 16:00 on 2026-12-18).
+func PriorityLane(ctx context.Context) context.Context {
+	return context.WithValue(ctx, priorityKey{}, true)
+}
+
+func isPriority(ctx context.Context) bool {
+	v, _ := ctx.Value(priorityKey{}).(bool)
+	return v
+}
+
 func isBackground(ctx context.Context) bool {
 	v, _ := ctx.Value(laneKey{}).(bool)
 	return v
@@ -1576,7 +1593,36 @@ func isBackground(ctx context.Context) bool {
 // acquireSlot takes the single outbound slot. Foreground callers queue on it
 // (FIFO); background callers only poll it for backgroundYield, so a queued
 // foreground caller is always handed a freed slot first.
+// A priority caller is handed the slot before any other: whoever takes it while
+// one waits passes it on and queues again.
 func (s *LiquipediaService) acquireSlot(ctx context.Context) error {
+	if isPriority(ctx) {
+		s.prioWaiting.Add(1)
+		defer s.prioWaiting.Add(-1)
+		select {
+		case s.sem <- struct{}{}:
+			return nil
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+	for {
+		if err := s.takeSlot(ctx); err != nil {
+			return err
+		}
+		if s.prioWaiting.Load() == 0 {
+			return nil
+		}
+		<-s.sem
+		select {
+		case <-time.After(priorityHandoffPause):
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+}
+
+func (s *LiquipediaService) takeSlot(ctx context.Context) error {
 	if !isBackground(ctx) {
 		select {
 		case s.sem <- struct{}{}:
