@@ -294,6 +294,50 @@ func TestBackgroundLaneYieldsOutboundSlotToForegroundCaller(t *testing.T) {
 	require.Equal(t, []string{"hold", "foreground", "background"}, order)
 }
 
+// A list refresh must not time out behind page calls: queued after foreground
+// callers, it still goes upstream first.
+func TestPriorityLaneGoesBeforeQueuedPageCalls(t *testing.T) {
+	holding := make(chan struct{})
+	gate := make(chan struct{})
+	var mu sync.Mutex
+	var order []string
+	svc, _ := newTestService(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		cond := r.URL.Query().Get("conditions")
+		if cond == "hold" {
+			close(holding)
+			<-gate
+		}
+		mu.Lock()
+		order = append(order, cond)
+		mu.Unlock()
+		_, _ = w.Write([]byte(`{"result":[]}`))
+	}))
+	request := func(ctx context.Context, cond string) {
+		params := url.Values{}
+		params.Set("conditions", cond)
+		_, _ = svc.MakeRequest(ctx, "valorant", "team", params, "liq:team:valorant:"+cond, time.Minute)
+	}
+
+	go request(context.Background(), "hold")
+	<-holding
+	go request(context.Background(), "page1")
+	time.Sleep(30 * time.Millisecond)
+	go request(context.Background(), "page2")
+	time.Sleep(30 * time.Millisecond)
+	go request(PriorityLane(BackgroundLane(context.Background())), "list")
+	time.Sleep(50 * time.Millisecond)
+	close(gate)
+
+	require.Eventually(t, func() bool {
+		mu.Lock()
+		defer mu.Unlock()
+		return len(order) == 4
+	}, 3*time.Second, 10*time.Millisecond)
+	mu.Lock()
+	defer mu.Unlock()
+	require.Equal(t, "list", order[1], "order: %v", order)
+}
+
 // The hourly budget warns exactly once per hour when it crosses 80 %, so a wiki
 // about to be blocked (rainbowsix hit 727/1000 on 2026-10-27) shows up in the
 // logs before every on-demand page of that game starts failing.
