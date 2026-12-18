@@ -1,13 +1,14 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { authService, UserData, SignupData, LoginData } from '../services/authService';
+import { authService, UserData, SignupData, LoginData, SocialLoginData } from '../services/authService';
 
 interface AuthContextType {
   user: UserData | null;
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (data: LoginData) => Promise<void>;
+  socialLogin: (data: SocialLoginData) => Promise<void>;
   signup: (data: SignupData) => Promise<void>;
   logout: () => void;
   refreshUser: () => Promise<void>;
@@ -57,6 +58,12 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     }
   };
 
+  const socialLogin = async (data: SocialLoginData) => {
+    const { authToken, refreshToken, user: userData } = await authService.socialLogin(data);
+    authService.setTokens(authToken, refreshToken);
+    setUser(userData);
+  };
+
   const signup = async (data: SignupData) => {
     try {
       const { authToken, refreshToken, user: userData } = await authService.signup(data);
@@ -88,6 +95,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         isAuthenticated: !!user,
         isLoading,
         login,
+        socialLogin,
         signup,
         logout,
         refreshUser,

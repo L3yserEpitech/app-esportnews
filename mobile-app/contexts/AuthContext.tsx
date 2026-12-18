@@ -6,12 +6,14 @@ import { onUnauthorized } from '@/services/apiClient';
 import { pushTokenService } from '@/services/pushTokenService';
 import { registerForPushNotificationsAsync } from '@/utils/notifications';
 import { User, LoginCredentials, RegisterData } from '@/types';
+import type { SocialLoginData } from '@/services/authService';
 
 interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (credentials: LoginCredentials) => Promise<void>;
+  socialLogin: (data: SocialLoginData) => Promise<void>;
   register: (data: RegisterData) => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
@@ -144,6 +146,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
+  const socialLogin = async (data: SocialLoginData) => {
+    const response = await authService.socialLogin(data);
+    setUser(response.user);
+    void registerPushToken();
+  };
+
   const register = async (data: RegisterData) => {
     try {
       const response = await authService.signup(data);
@@ -198,6 +206,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         isAuthenticated: !!user,
         isLoading,
         login,
+        socialLogin,
         register,
         logout,
         refreshUser,

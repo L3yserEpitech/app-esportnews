@@ -40,6 +40,13 @@ export interface SignupData {
   age?: number;
 }
 
+export interface SocialLoginData {
+  provider: 'google' | 'apple';
+  id_token: string;
+  authorization_code?: string;
+  name?: string;
+}
+
 export interface LoginData {
   email: string;
   password: string;
@@ -104,6 +111,21 @@ class AuthService {
       refreshToken: result.refresh_token,
       user: result.user,
     };
+  }
+
+  /**
+   * Connexion avec Google ou Apple : le serveur vérifie le jeton d'identité,
+   * relie le compte de même adresse ou en crée un.
+   */
+  async socialLogin(data: SocialLoginData): Promise<Session> {
+    const response = await fetch(`${API_BASE_URL}/api/auth/social`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    if (!response.ok) throw new ApiError('Connexion impossible', response.status);
+    const result: AuthResponse = await response.json();
+    return { authToken: result.access_token, refreshToken: result.refresh_token, user: result.user };
   }
 
   /**

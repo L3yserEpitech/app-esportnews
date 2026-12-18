@@ -13,6 +13,7 @@ import { Text, TextInput, IconButton, ActivityIndicator } from 'react-native-pap
 import { Image } from 'expo-image';
 import { useRouter, Stack } from 'expo-router';
 import { useAuth } from '@/hooks';
+import SocialSignInButtons from '@/components/auth/SocialSignInButtons';
 import { AuthError } from '@/services/authService';
 import { COLORS } from '@/constants/colors';
 import { spacing, borderRadius } from '@/constants/theme';
@@ -215,6 +216,12 @@ export default function LoginScreen() {
                   )}
                 </LinearGradient>
               </TouchableOpacity>
+
+              <SocialSignInButtons
+                onSignedIn={() => router.replace('/(tabs)')}
+                onError={setError}
+                disabled={loading}
+              />
             </View>
           </Animated.View>
 

@@ -175,7 +175,11 @@
       "mot_de_passe_requis": "La password è obbligatoria",
       "connexion_en_cours": "Accesso in corso...",
       "erreur_connexion": "Si è verificato un errore durante l'accesso",
-      "placeholder_email": "john@esempio.it"
+      "placeholder_email": "john@esempio.it",
+      "continuer_google": "Continua con Google",
+      "continuer_apple": "Continua con Apple",
+      "social_erreur": "Accesso non riuscito. Riprova.",
+      "social_email": "Il tuo indirizzo email non è stato condiviso, impossibile creare l'account."
     },
     "register": {
       "rejoignez_communaute": "Unisciti alla comunità",

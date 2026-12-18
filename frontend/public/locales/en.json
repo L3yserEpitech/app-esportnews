@@ -174,7 +174,11 @@
       "mot_de_passe_requis": "Password is required",
       "connexion_en_cours": "Signing in...",
       "erreur_connexion": "An error occurred while signing in",
-      "placeholder_email": "john@example.com"
+      "placeholder_email": "john@example.com",
+      "continuer_google": "Continue with Google",
+      "continuer_apple": "Continue with Apple",
+      "social_erreur": "Sign-in failed. Please try again.",
+      "social_email": "Your email address was not shared, so the account can't be created."
     },
     "register": {
       "rejoignez_communaute": "Join the community",

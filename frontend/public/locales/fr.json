@@ -174,7 +174,11 @@
       "mot_de_passe_requis": "Le mot de passe est requis",
       "connexion_en_cours": "Connexion en cours...",
       "erreur_connexion": "Une erreur est survenue lors de la connexion",
-      "placeholder_email": "john@exemple.com"
+      "placeholder_email": "john@exemple.com",
+      "continuer_google": "Continuer avec Google",
+      "continuer_apple": "Continuer avec Apple",
+      "social_erreur": "La connexion a échoué. Réessayez.",
+      "social_email": "Votre adresse e-mail n'a pas été partagée, impossible de créer le compte."
     },
     "register": {
       "rejoignez_communaute": "Rejoignez la communauté",

@@ -83,6 +83,8 @@ export interface User {
   notif_articles?: boolean;
   notif_news?: boolean;
   notif_matchs?: boolean;
+  /** Compte créé avec Google ou Apple : pas de mot de passe à saisir pour le supprimer. */
+  social_only?: boolean;
 
   // IAP (In-App Purchase) — iOS App Store & Google Play
   iap_platform?: string;

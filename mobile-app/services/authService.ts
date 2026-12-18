@@ -7,6 +7,13 @@ export interface LoginData extends LoginCredentials {}
 
 export interface UserData extends User {}
 
+export interface SocialLoginData {
+  provider: 'google' | 'apple';
+  id_token: string;
+  authorization_code?: string;
+  name?: string;
+}
+
 /**
  * Auth-flow error that preserves the HTTP status alongside the message.
  * Lets login/register screens map server replies to localized copy
@@ -55,6 +62,22 @@ class AuthService {
       };
     } catch (error: any) {
       throw toAuthError(error, "Erreur lors de l'inscription");
+    }
+  }
+
+  /**
+   * Connexion avec Google ou Apple : le serveur vérifie le jeton d'identité,
+   * relie le compte existant de même adresse ou en crée un.
+   */
+  async socialLogin(data: SocialLoginData): Promise<{ authToken: string; user: UserData; created: boolean }> {
+    try {
+      const response = await apiClient.post<AuthResponse>('/api/auth/social', data);
+      const { access_token, refresh_token, user } = response.data;
+      await tokenManager.setTokens(access_token, refresh_token);
+      await tokenManager.setCachedUser(user);
+      return { authToken: access_token, user: user as UserData, created: response.status === 201 };
+    } catch (error: any) {
+      throw toAuthError(error, 'Connexion impossible');
     }
   }
 

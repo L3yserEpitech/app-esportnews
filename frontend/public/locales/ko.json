@@ -174,7 +174,11 @@
       "mot_de_passe_requis": "비밀번호를 입력해 주세요",
       "connexion_en_cours": "로그인 중...",
       "erreur_connexion": "로그인 중 오류가 발생했습니다",
-      "placeholder_email": "john@example.com"
+      "placeholder_email": "john@example.com",
+      "continuer_google": "Google로 계속하기",
+      "continuer_apple": "Apple로 계속하기",
+      "social_erreur": "로그인에 실패했습니다. 다시 시도하세요.",
+      "social_email": "이메일 주소가 공유되지 않아 계정을 만들 수 없습니다."
     },
     "register": {
       "rejoignez_communaute": "커뮤니티에 가입하세요",

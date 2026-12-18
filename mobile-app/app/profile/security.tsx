@@ -24,7 +24,9 @@ const { width } = Dimensions.get('window');
 
 export default function SecurityScreen() {
   const router = useRouter();
-  const { refreshUser, logout } = useAuth();
+  const { user, refreshUser, logout } = useAuth();
+  // Compte Google ou Apple : aucun mot de passe connu du titulaire.
+  const socialOnly = !!user?.social_only;
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -77,7 +79,7 @@ export default function SecurityScreen() {
   };
 
   const handleDeleteAccount = () => {
-    if (!deletePassword.trim()) {
+    if (!socialOnly && !deletePassword.trim()) {
       Alert.alert('Erreur', 'Veuillez entrer votre mot de passe pour confirmer la suppression');
       return;
     }
@@ -93,7 +95,7 @@ export default function SecurityScreen() {
           onPress: async () => {
             try {
               setIsDeleting(true);
-              await authService.deleteAccount(deletePassword);
+              await authService.deleteAccount(socialOnly ? '' : deletePassword);
               await logout();
               Alert.alert(
                 'Compte supprimé',
@@ -144,6 +146,8 @@ export default function SecurityScreen() {
           </View>
 
           {/* Password Section */}
+          {!socialOnly && (
+          <>
           <View style={styles.section}>
             <Text style={styles.sectionLabel}>Changer de mot de passe</Text>
             <BlurView intensity={10} tint="light" style={styles.glassCard}>
@@ -251,6 +255,8 @@ export default function SecurityScreen() {
               )}
             </LinearGradient>
           </TouchableOpacity>
+          </>
+          )}
 
           <TouchableOpacity 
             onPress={() => router.back()}
@@ -263,6 +269,7 @@ export default function SecurityScreen() {
           {/* Delete Account Section */}
           <View style={styles.section}>
             <Text style={[styles.sectionLabel, { color: '#FF453A' }]}>Zone de danger</Text>
+            {!socialOnly && (
             <BlurView intensity={10} tint="light" style={[styles.glassCard, { borderColor: 'rgba(255, 69, 58, 0.2)' }]}>
               <View style={styles.inputWrapper}>
                 <Text style={styles.inputLabel}>Confirmez votre mot de passe</Text>
@@ -288,15 +295,16 @@ export default function SecurityScreen() {
                 />
               </View>
             </BlurView>
+            )}
           </View>
 
           <TouchableOpacity
             onPress={handleDeleteAccount}
-            disabled={isDeleting || !deletePassword}
+            disabled={isDeleting || (!socialOnly && !deletePassword)}
             activeOpacity={0.8}
             style={{ marginBottom: spacing.md }}
           >
-            <View style={[styles.deleteButton, (isDeleting || !deletePassword) && { opacity: 0.5 }]}>
+            <View style={[styles.deleteButton, (isDeleting || (!socialOnly && !deletePassword)) && { opacity: 0.5 }]}>
               {isDeleting ? (
                 <ActivityIndicator color="#FF453A" />
               ) : (

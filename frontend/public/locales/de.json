@@ -175,7 +175,11 @@
       "mot_de_passe_requis": "Passwort ist erforderlich",
       "connexion_en_cours": "Wird angemeldet...",
       "erreur_connexion": "Ein Fehler ist beim Anmelden aufgetreten",
-      "placeholder_email": "john@beispiel.de"
+      "placeholder_email": "john@beispiel.de",
+      "continuer_google": "Weiter mit Google",
+      "continuer_apple": "Weiter mit Apple",
+      "social_erreur": "Anmeldung fehlgeschlagen. Bitte erneut versuchen.",
+      "social_email": "Deine E-Mail-Adresse wurde nicht geteilt, das Konto kann nicht erstellt werden."
     },
     "register": {
       "rejoignez_communaute": "Treten Sie der Gemeinschaft bei",

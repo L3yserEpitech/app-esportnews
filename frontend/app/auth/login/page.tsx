@@ -9,6 +9,7 @@ import { useAuth } from '@/app/contexts/AuthContext';
 import { Mail, Lock, ArrowRight, Sparkles } from 'lucide-react';
 import DynamicLogo from '@/app/components/common/DynamicLogo';
 import { useHydrated } from '@/app/hooks/useHydrated';
+import SocialSignIn from '@/app/components/auth/SocialSignIn';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -271,6 +272,13 @@ export default function LoginPage() {
                 )}
               </button>
             </form>
+
+            <div className="mt-6">
+              <SocialSignIn
+                onSignedIn={() => router.push(redirectFromLocation())}
+                onError={(message) => setErrors(prev => ({ ...prev, general: message }))}
+              />
+            </div>
 
             {/* Divider */}
             <div className="relative my-8">

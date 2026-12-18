@@ -305,6 +305,11 @@ func createTestTables(t *testing.T, db *pgxpool.Pool) {
 	if _, err := db.Exec(context.Background(), schema); err != nil {
 		t.Logf("Could not create test tables: %v", err)
 	}
+	// La table a pu être créée avant par AutoMigrate (autres tests), sans le
+	// défaut que la vraie base a sur created_at.
+	if _, err := db.Exec(context.Background(), "ALTER TABLE public.users ALTER COLUMN created_at SET DEFAULT NOW()"); err != nil {
+		t.Logf("Could not set created_at default: %v", err)
+	}
 	if _, err := db.Exec(context.Background(), "DELETE FROM public.users;"); err != nil {
 		t.Logf("Could not clean test tables: %v", err)
 	}

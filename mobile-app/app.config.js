@@ -3,6 +3,15 @@ const path = require('path');
 const fs = require('fs');
 require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
 
+// Connexion Google : identifiants OAuth publics (embarqués dans l'app).
+// Valeurs par défaut en dur, car le .env n'est pas envoyé aux builds EAS.
+// Vide = bouton Google masqué.
+const GOOGLE_WEB_CLIENT_ID = process.env.GOOGLE_WEB_CLIENT_ID || "";
+const GOOGLE_IOS_CLIENT_ID = process.env.GOOGLE_IOS_CLIENT_ID || "";
+const googleIosUrlScheme = GOOGLE_IOS_CLIENT_ID
+  ? "com.googleusercontent.apps." + GOOGLE_IOS_CLIENT_ID.replace(".apps.googleusercontent.com", "")
+  : "";
+
 module.exports = {
   expo: {
     name: "Esport News",
@@ -16,6 +25,7 @@ module.exports = {
     ios: {
       supportsTablet: true,
       bundleIdentifier: "com.esportnews-app.mobile",
+      usesAppleSignIn: true,
       infoPlist: {
         ITSAppUsesNonExemptEncryption: false,
         // L'App Store affiche les langues déclarées ici : sans elles, la fiche indique « Anglais ».
@@ -111,6 +121,10 @@ module.exports = {
         }
       ],
       "react-native-iap",
+      "expo-apple-authentication",
+      ...(googleIosUrlScheme
+        ? [["@react-native-google-signin/google-signin", { iosUrlScheme: googleIosUrlScheme }]]
+        : []),
       "expo-notifications",
       [
         // Écran de lancement natif : aplat noir sans logo. iOS et Android en
@@ -142,6 +156,8 @@ module.exports = {
       environment: process.env.EXPO_PUBLIC_ENVIRONMENT || "development",
       // AdMob Ad Unit IDs
       admobIosInterstitialId: process.env.ADMOB_IOS_INTERSTITIAL_ID || "ca-app-pub-4019532498018851/1689083231",
+      googleWebClientId: GOOGLE_WEB_CLIENT_ID,
+      googleIosClientId: GOOGLE_IOS_CLIENT_ID,
       admobAndroidInterstitialId: process.env.ADMOB_ANDROID_INTERSTITIAL_ID || "ca-app-pub-4019532498018851/4650288493"
     }
   }

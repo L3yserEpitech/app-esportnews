@@ -174,7 +174,11 @@
       "mot_de_passe_requis": "La contraseña es requerida",
       "connexion_en_cours": "Iniciando sesión...",
       "erreur_connexion": "Ocurrió un error al iniciar sesión",
-      "placeholder_email": "john@ejemplo.com"
+      "placeholder_email": "john@ejemplo.com",
+      "continuer_google": "Continuar con Google",
+      "continuer_apple": "Continuar con Apple",
+      "social_erreur": "No se pudo iniciar sesión. Inténtalo de nuevo.",
+      "social_email": "No se compartió tu correo, no se puede crear la cuenta."
     },
     "register": {
       "rejoignez_communaute": "Únete a la comunidad",
